@@ -3,6 +3,7 @@
  * a motion never changes stored values: it is applied on top of the clip's transform (after
  * keyframes) at draw time, so preview and export always match.
  */
+import { fitPeriod } from './loopFit';
 import type { ClipAnim, VisualClip } from '../types';
 import { noteRawClip } from '../lib/anim';
 
@@ -95,7 +96,7 @@ export function contentDrift(clip: VisualClip, time: number): ContentDrift | nul
   const ml = clip.motionLoop;
   if (!ml || ml.id !== 'direction' || !(ml.duration > 0) || !(clip.duration > 0)) return null;
   const local = Math.min(clip.duration, Math.max(0, time - clip.start));
-  const cycle = local / ml.duration;
+  const cycle = local / fitPeriod(ml.duration, clip.duration);
   const at = driftAt(ml, cycle - Math.floor(cycle));
   const blur = typeof ml.blur === 'number' && Number.isFinite(ml.blur) ? Math.max(0, ml.blur) / 100 : 0;
   const a = ((Number.isFinite(ml.angle) ? ml.angle! : 0) * Math.PI) / 180;
@@ -299,7 +300,8 @@ function loop(anim: ClipAnim, ph: number, W: number, H: number, threeD: boolean,
  * baked in). returns the same object when no motion is active at that time.
  * `size` = the project canvas (slides travel relative to it).
  * motionIn plays during the first min(duration, length / 2) seconds, motionOut during the last
- * min(duration, length / 2) (the entrance backwards), motionLoop all the time with period = duration.
+ * min(duration, length / 2) (the entrance backwards), motionLoop all the time with period = duration
+ * (nudged so a whole number of cycles fits the clip, see fitPeriod).
  * only the returned copy's transform changes. a time outside the clip counts as its nearest edge.
  */
 export function applyClipMotion<T extends VisualClip>(clip: T, time: number, size: { width: number; height: number }): T {
@@ -334,7 +336,7 @@ export function applyClipMotion<T extends VisualClip>(clip: T, time: number, siz
   }
   // 'direction' never moves the clip: the renderer drifts its picture (contentDrift)
   if (ml && ml.id !== 'direction' && ml.duration > 0 && (threeD || !THREE_D_LOOP.has(ml.id))) {
-    const cycle = local / ml.duration;
+    const cycle = local / fitPeriod(ml.duration, len);
     loop(ml, cycle - Math.floor(cycle), W, H, threeD, o);
     active = true;
   }

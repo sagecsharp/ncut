@@ -21,7 +21,8 @@ const base = createTextClip('t1', 0, { duration: DUR });
 
 const withIn = (id: string, d = 1): TextClip => ({ ...base, animIn: { id, duration: d } });
 const withOut = (id: string, d = 1): TextClip => ({ ...base, animOut: { id, duration: d } });
-const withLoop = (id: string, d = 2): TextClip => ({ ...base, animLoop: { id, duration: d } });
+// a clip that holds a whole number of cycles, so the loop keeps the length it was given (see loopFit)
+const withLoop = (id: string, d = 2): TextClip => ({ ...base, duration: d * 4, animLoop: { id, duration: d } });
 
 /** state of one letter (i of n, one word, one line) */
 function letter(clip: TextClip, local: number, i = 0, n = 1): GlyphState {

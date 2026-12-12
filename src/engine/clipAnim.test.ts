@@ -92,7 +92,7 @@ describe('applyClipMotion', () => {
     }
   });
   it('loop amplitudes', () => {
-    const at = (id: string, ph: number) => applyClipMotion(make({ motionLoop: anim(id, 4) }), 2 + ph * 4, SIZE).transform;
+    const at = (id: string, ph: number) => applyClipMotion(make({ duration: 8, motionLoop: anim(id, 4) }), 2 + ph * 4, SIZE).transform;
     expect(at('pulse', 0.25).scale).toBeCloseTo(1.5 * 1.06, 9);
     expect(at('float', 0.25).y).toBeCloseTo(20 + 0.025 * SIZE.height, 9);
     expect(at('wobble', 0.25).rotation).toBeCloseTo(3 + 4, 9);
@@ -202,7 +202,7 @@ describe('3d clip motions', () => {
   it('adds on top of the clip transform', () => {
     const base = { ...DEFAULT_TRANSFORM, x: 10, y: 20, scale: 1.5, rotation: 3, opacity: 0.8, z: 100, rotX: 5, rotY: 7 };
     expect(tf(make3({ transform: base, motionIn: anim('fly-in') }), 2).z).toBeCloseTo(2100, 9);
-    const d = tf(make3({ transform: base, motionLoop: anim('tumble', 4) }), 3);
+    const d = tf(make3({ transform: base, duration: 8, motionLoop: anim('tumble', 4) }), 3);
     expect(d.rotX).toBeCloseTo(5 + 90, 9);
     expect(d.rotY).toBeCloseTo(7 + 180, 9);
   });
@@ -233,7 +233,7 @@ describe('3d clip motions', () => {
     }
   });
   it('loop amplitudes', () => {
-    const at = (id: string, ph: number) => tf(make3({ motionLoop: anim(id, 4) }), 2 + ph * 4);
+    const at = (id: string, ph: number) => tf(make3({ duration: 8, motionLoop: anim(id, 4) }), 2 + ph * 4);
     expect(at('turntable', 0.5).rotY).toBeCloseTo(180, 9);
     expect(at('turntable', 0.25).rotX).toBeUndefined();
     expect(at('sway-3d', 0.25).rotY).toBeCloseTo(25, 9);

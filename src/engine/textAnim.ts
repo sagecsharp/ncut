@@ -3,6 +3,7 @@
  * an animation moves / fades each letter (or word, or line, or the whole block) of a text clip.
  * the lists are what the ui offers; the motion is in the ENTER / LOOP tables below.
  */
+import { fitPeriod } from './loopFit';
 import type { TextClip } from '../types';
 
 export interface TextAnimInfo {
@@ -629,6 +630,11 @@ const inProgress = (clip: TextClip, local: number): number =>
 const outProgress = (clip: TextClip, local: number): number =>
   clip.animOut && clip.animOut.duration > 0 ? Math.min(1, Math.max(0, (clip.duration - local) / clip.animOut.duration)) : 1;
 
+/** the length of one loop cycle: the chosen length, nudged so a whole number of cycles fits the clip (seamless loop) */
+export function loopPeriod(clip: TextClip): number {
+  return fitPeriod(Math.max(0.05, clip.animLoop?.duration ?? 1), clip.duration);
+}
+
 /** what the animations do to the whole text block at a clip-local time */
 export function blockState(clip: TextClip, local: number): GlyphState {
   const { enter, exit, loop } = textAnimUnits(clip);
@@ -642,7 +648,7 @@ export function blockState(clip: TextClip, local: number): GlyphState {
     if (p < 1) exit.apply((st ??= fresh()), p, local, 0);
   }
   if (loop && loop.unit === 'block' && clip.animLoop) {
-    const cycles = local / Math.max(0.05, clip.animLoop.duration);
+    const cycles = local / loopPeriod(clip);
     loop.apply((st ??= fresh()), cycles * Math.PI * 2, 0, cycles, 1);
   }
   return st ?? REST;
@@ -681,7 +687,7 @@ export function glyphState(
     }
   }
   if (loop && loop.unit !== 'block' && clip.animLoop) {
-    const cycles = local / Math.max(0.05, clip.animLoop.duration);
+    const cycles = local / loopPeriod(clip);
     const [i, n] = pick(loop.unit);
     loop.apply((st ??= fresh()), cycles * Math.PI * 2, i, cycles, n);
   }

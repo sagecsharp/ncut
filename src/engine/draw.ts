@@ -5,6 +5,7 @@
  * it does not know where pixels come from: the caller passes a resolver that returns the
  * current image for a video/image clip (a <video>, <img>, ImageBitmap, VideoFrame, canvas...).
  */
+import { fitRate } from './loopFit';
 import type { BlendMode, Clip, ClipMotionBlur, Crop, EffectClip, ImageClip, Project, ShapeClip, TextClip, Transform, VideoClip, VisualClip } from '../types';
 import { isVisualClip, stretchX, stretchY, stretchZ } from '../types';
 import { clipEnd, fadeFactor, sourceTimeAt } from '../lib/timelineOps';
@@ -495,6 +496,8 @@ export function hasEffectsAt(project: Project, time: number): boolean {
  *    last line at or before the clip start (the grid is fixed on the timeline, so timeOffset is not part of it and a
  *    split or a head trim keeps the look by itself), and the rate param is replaced by one that makes a cycle of the
  *    effect as long as the cycle of the beat (its stored value and keyframes are ignored).
+ * without a lock, an effect with def.sync gets its rate nudged so a whole number of cycles fits the clip (fitRate):
+ * the look at its last frame runs straight into the look at its first, so the clip loops without a jump.
  */
 export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | null): EffectPass | null {
   const def = getEffect(raw.effect);
@@ -507,6 +510,14 @@ export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | nu
   let passTime = Math.max(0, time - clip.start + (raw.timeOffset ?? 0));
   let params = clip.params;
   const beat = grid && raw.beat ? parseEffectBeat(raw.beat) : null;
+  const locked = !!(grid && beat && grid.step > 0 && beat.lock && def.sync);
+  // a look that repeats on its own fits a whole number of cycles into the clip, so its end runs into its start
+  if (def.sync && !locked) {
+    const key = def.sync.param;
+    const rate = params[key] ?? def.params.find((p) => p.key === key)?.default ?? 0;
+    const fitted = fitRate(rate, def.sync.cycles, clip.duration);
+    if (fitted !== rate) params = { ...params, [key]: fitted };
+  }
   if (grid && beat && grid.step > 0) {
     const at = cyclePhase(grid, beat.every, time);
     if (beat.pulse > 0) amount *= pulseEnvelope(beat.pulse, at.phase);
