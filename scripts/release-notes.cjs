@@ -14,6 +14,10 @@ const SITE = 'https://sagecsharp.github.io/ncut/';
  * entry just has no such section.
  */
 const NEW_IN = {
+  '0.4.6': [
+    'seamless loops: looping text animations, looping clip motions and effects that repeat on their own (flash, zoom pulse, glitch, hue wash and more) fit a whole number of cycles into the clip, so wherever it ends its last frame runs straight into its first',
+    'running numbers have two more paces: slow then fast, and a soft slow fast slow',
+  ],
   '0.4.5': [
     'the direction loop (motion, loop): the clip stays in place while its picture drifts inside its frame and wraps round, so a grid or a pattern slides on for ever. pick the way on eight arrows or as an angle, how much passes per cycle (100% loops without a jump), a blur along the drift, and back and forth. on a 3d or bent plane it drifts along the plane, smooth and without shimmer',
   ],
