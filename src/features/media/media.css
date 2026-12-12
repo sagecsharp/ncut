@@ -1,40 +1,43 @@
 .media-panel {
   height: 100%;
 }
-/* six tabs share the narrow panel (min width 280): tight padding, equal stretch, no scrollbar.
-   below 400px the labels give way to icons (every tab keeps its title and aria-label) */
+/* Keep the active tab named even at the minimum panel width. */
 .media-panel > .tabs {
-  container-type: inline-size;
-  overflow: hidden;
+  padding: 0 9px;
+  border-bottom-color: var(--edge);
+  background: var(--panel-bar);
 }
 .media-panel > .tabs > .tab {
-  flex: 1 1 auto;
+  flex: 1;
+  position: relative;
   justify-content: center;
   min-width: 0;
-  padding: 0 4px;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: var(--font-size);
   white-space: nowrap;
 }
-.media-tab-icon {
+.media-panel > .tabs > .tab:hover {
+  color: var(--text);
+}
+.media-panel > .tabs > .tab.is-active {
+  flex: 0 0 auto;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 590;
+}
+.media-panel > .tabs > .tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 5px 0;
+  height: 2px;
+  background: var(--accent);
+}
+.media-panel .tab:not(.is-active) .media-tab-label {
   display: none;
-  flex-shrink: 0;
-}
-.media-tab-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@container (max-width: 399px) {
-  .media-tab-icon {
-    display: block;
-  }
-  .media-tab-label {
-    display: none;
-  }
-  /* the open tab keeps its name, so the row of icons still says where you are */
-  .media-panel > .tabs > .tab.is-active .media-tab-label {
-    display: block;
-    margin-left: 6px;
-  }
 }
 
 .media-tab {
@@ -52,6 +55,7 @@
 .media-drop-hint {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,24 +71,16 @@
   gap: var(--space-2);
   padding: var(--space-2);
 }
-.media-importing {
-  color: var(--text-dim);
-  font-size: var(--font-size-sm);
-}
 
 .media-filters {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 0 var(--space-2) var(--space-2);
+  padding: var(--space-3) var(--pane-gutter);
 }
 .media-filter-row {
   display: flex;
   gap: 2px;
-}
-.media-filter-row .btn.is-active {
-  background: var(--accent-muted);
-  color: var(--accent);
 }
 .media-search {
   display: flex;
@@ -109,36 +105,128 @@
   gap: var(--space-2);
 }
 
+/* imported media */
+.media-bin > .media-toolbar {
+  flex: none;
+  height: calc(var(--panel-header-h) + 10px);
+  padding: 0 var(--pane-gutter);
+  gap: 9px;
+  font-size: var(--font-size-sm);
+}
+.media-bin .media-toolbar .btn {
+  padding: 0 11px;
+  font-weight: 510;
+}
+.media-bin .media-toolbar .icon-btn {
+  flex-shrink: 0;
+  margin: 0 -4px 0 -3px;
+}
+.media-bin .media-search {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h);
+  gap: 8px;
+  padding: 0 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--solid-0);
+  color: var(--ink-muted);
+}
+.media-bin .media-search:focus-within {
+  border-color: var(--ink-muted);
+}
+.media-bin .media-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background: transparent;
+  user-select: text;
+}
+.media-bin .media-search input::placeholder {
+  color: var(--ink-muted);
+}
+.media-bin > .media-scroll {
+  container-type: size;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1px max(0px, var(--pane-gutter) - 11px) 8px calc(var(--pane-gutter) - 1px);
+}
+/* Fit whole rows as either splitter moves. Keep a usable thumbnail at the extremes. */
+.media-bin .media-grid {
+  --rows: 4;
+  --row-gap: clamp(8px, 2.3cqh, 16px);
+  --label-gap: 6px;
+  --row-height: calc((100cqh + var(--row-gap)) / var(--rows) - var(--row-gap));
+  --thumb-height: clamp(56px, calc(var(--row-height) - 16px - var(--label-gap)), 32cqw);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--row-gap) 11px;
+}
+@container (min-aspect-ratio: 17/20) {
+  .media-bin .media-grid { --rows: 3; }
+}
+@container (min-aspect-ratio: 7/6) {
+  .media-bin .media-grid { --rows: 2; }
+}
+@container (max-aspect-ratio: 13/20) {
+  .media-bin .media-grid { --rows: 5; }
+}
+@container (max-aspect-ratio: 1/2) {
+  .media-bin .media-grid { --rows: 6; }
+}
 .media-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--label-gap);
   min-width: 0;
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: var(--surface-3);
   cursor: grab;
   content-visibility: auto;
-  contain-intrinsic-size: auto 96px;
-}
-.media-card:hover {
-  background: var(--surface-4);
+  contain-intrinsic-height: auto calc(var(--thumb-height) + 16px + var(--label-gap));
 }
 .media-card:active {
   cursor: grabbing;
 }
-
+.media-list .media-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--edge);
+  contain-intrinsic-height: auto 46px;
+}
+.media-list .media-card:hover {
+  background: var(--field);
+}
+.media-list .media-thumb {
+  flex: 0 0 80px;
+  height: 46px;
+}
 .media-thumb {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 10;
+  height: var(--thumb-height);
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--surface-0);
   color: var(--text-faint);
+}
+.media-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  pointer-events: none;
+}
+.media-card:hover .media-thumb::after {
+  border-color: var(--text-dim);
+}
+.media-card.is-source .media-thumb::after {
+  border: 2px solid var(--accent);
 }
 .media-thumb.is-audio {
   background: var(--surface-4);
@@ -154,23 +242,21 @@
 }
 .media-badge {
   position: absolute;
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 4px;
+  right: 5px;
+  bottom: 5px;
+  max-width: calc(100% - 10px);
+  padding: 2px 4px;
   border-radius: var(--radius-sm);
-  background: var(--surface-0);
+  background: color-mix(in srgb, var(--surface-0) 88%, transparent);
   color: var(--text);
-  font-size: var(--font-size-xs);
-  line-height: 1.3;
+  font-size: calc(var(--font-size-xs) - 1px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   pointer-events: none;
 }
-.media-badge-kind {
-  left: 3px;
-  top: 3px;
-}
-.media-badge-dur {
-  right: 3px;
-  bottom: 3px;
+.media-list .media-card:hover .media-badge,
+.media-list .media-card:focus-within .media-badge {
+  display: none;
 }
 
 .media-actions {
@@ -195,7 +281,8 @@
 
 /* the built in plain color card: the thumb is the color itself, the swatch in its corner picks it */
 .media-thumb.is-plain {
-  box-shadow: inset 0 0 0 1px var(--border-soft);
+  outline: 1px solid var(--border-soft);
+  outline-offset: -1px;
 }
 .media-plain-pick {
   position: absolute;
@@ -230,13 +317,88 @@
 }
 
 .media-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  min-width: 0;
+  padding: 0 1px;
+  font-size: var(--font-size-sm);
+  color: var(--text);
+}
+.media-name svg {
+  color: var(--ink-muted);
+}
+.media-card.is-source .media-name,
+.media-card.is-source .media-name svg {
+  color: var(--accent);
+}
+.media-name span,
+.media-picker span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-size-sm);
 }
 .media-rename {
   width: 100%;
+}
+
+.media-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 35px;
+  padding: 0 var(--pane-gutter);
+  gap: 11px;
+  border-top: 1px solid var(--edge);
+  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+}
+.media-count {
+  flex: none;
+  margin-left: auto;
+  padding-right: 14px;
+  border-right: 1px solid var(--border-soft);
+}
+.media-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--control-h);
+  margin-left: -4px;
+  padding: 0 4px;
+  gap: 7px;
+  color: var(--text-dim);
+  border-radius: var(--radius);
+}
+.media-picker:hover {
+  color: var(--text);
+  background: var(--surface-4);
+}
+.media-picker:has(:focus-visible) {
+  outline: 1px solid var(--accent);
+}
+.media-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--solid-3);
+}
+.media-picker.media-sort {
+  flex: none;
+  justify-content: center;
+  width: var(--control-h);
+  margin: 0 -4px 0 0;
+}
+@media (max-height: 820px) {
+  .media-bin > .media-toolbar { height: 44px; }
+  .media-bin .media-grid { --label-gap: 4px; }
+  .media-footer { height: 29px; }
 }
 
 /* text presets */
@@ -551,15 +713,6 @@
   min-width: 0;
 }
 
-.media-sort {
-  flex: 0 0 auto;
-  width: 84px;
-}
-
-/* the media in the source view */
-.media-card.is-source {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
 /* the marked part of a media: a bar at the bottom of the thumbnail */
 .media-marks {
   position: absolute;

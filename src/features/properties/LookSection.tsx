@@ -1,6 +1,10 @@
 import { memo } from 'react';
 import { ClipboardPaste, Copy, RotateCcw } from 'lucide-react';
 import type { BlendMode, VisualClip } from '../../types';
+import { useEditor } from '../../store/editorStore';
+import { usePlayback } from '../../store/playback';
+import { valueAt } from '../../lib/anim';
+import { clamp } from '../../lib/time';
 import { useUi } from '../../store/ui';
 import { AnimField } from './AnimField';
 import { resetWithKeys } from './animEdit';
@@ -57,19 +61,63 @@ export function LookButtons({ source, ids }: { source: VisualClip; ids: string[]
   );
 }
 
+function BlendRow({ clip }: { clip: VisualClip }) {
+  return (
+    <SelectRow
+      label="blend mode"
+      title="how the picture mixes with what is under it"
+      value={clip.blend ?? 'normal'}
+      options={BLEND_LABELS}
+      onChange={(v) => patchClip(clip.id, { blend: v === 'normal' ? null : v as BlendMode })}
+    />
+  );
+}
+
+export function CompositingSection({ clip }: { clip: VisualClip }) {
+  const reset = () => {
+    const st = useEditor.getState();
+    const t = clamp(usePlayback.getState().time, clip.start, clip.start + clip.duration);
+    const changeOpacity = valueAt(clip, 'opacity', t) !== 1;
+    const changeBlend = !!clip.blend && clip.blend !== 'normal';
+    if (!changeOpacity && !changeBlend) return;
+    st.pushHistory();
+    if (changeOpacity) st.setClipValue(clip.id, 'opacity', t, 1, { skipHistory: true });
+    if (changeBlend) st.updateClip(clip.id, { blend: 'normal' }, { skipHistory: true });
+  };
+  return (
+    <Section id="compositing" title="compositing" onReset={reset}>
+      <AnimField id={clip.id} prop="opacity" label="opacity" title="opacity (%)" feel="opacity" slider={[0, 100]} />
+      <BlendRow clip={clip} />
+    </Section>
+  );
+}
+
+function CropFields({ id }: { id: string }) {
+  return (
+    <>
+      {EDGES.map(({ edge, label, title }) => (
+        <AnimField key={edge} id={id} prop={'crop.' + edge} label={label} title={title} feel={CROP_FEEL[edge]} />
+      ))}
+    </>
+  );
+}
+
+export function CropSection({ clip }: { clip: VisualClip }) {
+  return (
+    <Section id="crop" title="crop" defaultOpen={false}
+      onReset={() => { if (cropActive(clip)) resetWithKeys(clip.id, CROP_PROPS, { crop: null }); }}>
+      <CropFields id={clip.id} />
+    </Section>
+  );
+}
+
 export const LookSection = memo(function LookSection({ clip }: { clip: VisualClip }) {
   const id = clip.id;
   const isText = clip.type === 'text';
 
   return (
     <Section id="look" title="look">
-      <SelectRow
-        label="blend"
-        title="how the picture mixes with what is under it"
-        value={clip.blend ?? 'normal'}
-        options={BLEND_LABELS}
-        onChange={(v) => patchClip(id, { blend: (v as BlendMode) === 'normal' ? null : v })}
-      />
+      <BlendRow clip={clip} />
       {!isText ? (
         <AnimField
           id={id}
@@ -81,16 +129,7 @@ export const LookSection = memo(function LookSection({ clip }: { clip: VisualCli
       ) : null}
       {!isText ? (
         <>
-          {EDGES.map(({ edge, label, title }) => (
-            <AnimField
-              key={edge}
-              id={id}
-              prop={'crop.' + edge}
-              label={label}
-              title={title}
-              feel={CROP_FEEL[edge]}
-            />
-          ))}
+          <CropFields id={id} />
           <div className="props-buttons">
             <button type="button" className="btn btn-sm" title="remove the crop" disabled={!cropActive(clip)} onClick={() => resetWithKeys(id, CROP_PROPS, { crop: null })}>
               <RotateCcw size={14} />

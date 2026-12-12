@@ -10,13 +10,15 @@ import { isVisualClip } from '../../types';
 import type { Clip } from '../../types';
 import { usePivotMode } from '../preview/pivotMode';
 import { tip } from '../shell/tip';
-import { Row, SliderRow } from './controls';
+import { FeelField, Pair, Row } from './controls';
+import { beginEdit } from './edit';
 import { pivotModeBlocker, setPivot, setPivotAxis } from './pivotActions';
 
 /** a live pivot step plans at the playhead: playing would move it every step */
-const pauseForPivot = () => {
+const beginPivotEdit = () => {
   const pb = usePlayback.getState();
   if (pb.playing) pb.pause();
+  beginEdit();
 };
 
 /** what each dot says it does, in PIVOT_SPOTS order */
@@ -58,7 +60,7 @@ const pivotY = (c: Clip | undefined): number => (c && isVisualClip(c) ? pivotOf(
 const KEYED = ['rotation', 'scale', 'scaleX', 'scaleY', 'rotX', 'rotY'] as const;
 
 /** the pivot of one clip: the dots, x / y in % of its box and the move pivot mode. every change keeps the clip in place */
-export const PivotRow = memo(function PivotRow({ id }: { id: string }) {
+export const PivotRow = memo(function PivotRow({ id, expanded }: { id: string; expanded: boolean }) {
   // selectors return numbers, booleans and strings, so the row renders only when what it shows changes
   const x = useEditor((s) => pivotX(s.project?.clips.find((c) => c.id === id)));
   const y = useEditor((s) => pivotY(s.project?.clips.find((c) => c.id === id)));
@@ -100,40 +102,43 @@ export const PivotRow = memo(function PivotRow({ id }: { id: string }) {
 
   return (
     <>
-      <Row label="pivot" title="the point it rotates and scales around. pos x / y say where it is. the clip stays where it is when the pivot changes">
-        <PivotDots value={spot} disabled={locked} onPick={(s) => setPivot(id, s.x === 0 && s.y === 0 ? null : { x: s.x, y: s.y })} />
-      </Row>
-      <SliderRow
-        label="pivot x"
-        feel="pivotX"
-        title="the pivot left or right of the middle, in % of the clip's width (-50 = left edge, 50 = right edge)"
-        value={percentOf(x)}
-        disabled={locked}
-        onStart={pauseForPivot}
-        onChange={(v) => setPivotAxis(id, 'x', v / 100)}
-      />
-      <SliderRow
-        label="pivot y"
-        feel="pivotY"
-        title="the pivot above or below the middle, in % of the clip's height (-50 = top edge, 50 = bottom edge)"
-        value={percentOf(y)}
-        disabled={locked}
-        onStart={pauseForPivot}
-        onChange={(v) => setPivotAxis(id, 'y', v / 100)}
-      />
-      <div className="props-buttons">
+      <Row label="pivot" title="the point it rotates and scales around. the clip stays where it is when the pivot changes">
+        <Pair>
+          {(['x', 'y'] as const).map((axis) => (
+            <FeelField
+              key={axis}
+              label={axis}
+              ariaLabel={`pivot ${axis}`}
+              feel={axis === 'x' ? 'pivotX' : 'pivotY'}
+              title={axis === 'x' ? 'pivot from the left edge (% of width)' : 'pivot from the top edge (% of height)'}
+              value={percentOf((axis === 'x' ? x : y) + 0.5)}
+              min={-950}
+              max={1050}
+              rest={50}
+              soft={[0, 100]}
+              disabled={locked}
+              onStart={beginPivotEdit}
+              onChange={(v) => setPivotAxis(id, axis, (v - 50) / 100)}
+            />
+          ))}
+        </Pair>
         <button
           type="button"
-          className={`btn btn-sm${on ? ' is-active' : ''}`}
+          className={`icon-btn icon-btn-sm props-pivot-move${on ? ' is-active' : ''}`}
+          aria-label="move pivot"
           aria-pressed={on}
           disabled={locked}
           title={locked ? 'this track is locked' : on ? 'done moving the pivot (esc)' : 'drag the pivot on the preview, or press where it goes. the clip stays where it is'}
           onClick={toggle}
         >
           <LocateFixed size={14} />
-          move pivot
         </button>
-      </div>
+      </Row>
+      {expanded ? (
+        <Row label="pivot spot" title="rotate and scale around this point">
+          <PivotDots value={spot} disabled={locked} onPick={(s) => setPivot(id, s.x === 0 && s.y === 0 ? null : { x: s.x, y: s.y })} />
+        </Row>
+      ) : null}
       {on ? (
         <div className="props-hint">
           drag the pivot on the preview, or press where it goes. it snaps to the corners, edges and middle and to other clips (alt: no snapping). esc: done

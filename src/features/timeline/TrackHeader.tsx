@@ -1,17 +1,17 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Eye, EyeOff, Headphones, Lock, MoveHorizontal, Music, Pin, Trash2, Unlock, Video, Volume2, VolumeX } from 'lucide-react';
+import { Eye, EyeOff, Headphones, Lock, MoveHorizontal, Music2, Pin, Trash2, Type, Unlock, Video, Volume2, VolumeX } from 'lucide-react';
 import type { Track } from '../../types';
 import { useEditor } from '../../store/editorStore';
 import { useSolo } from '../../store/solo';
 import { useSource } from '../../store/source';
 import { useUi } from '../../store/ui';
 import { soloActive, trackSoundLine } from '../../lib/mix';
-import { HEAD_FULL_H, TRACK_H_MAX, TRACK_H_MIN, syncLockOf, trackHeightOf } from '../../lib/trackTools';
+import { TRACK_H_MAX, TRACK_H_MIN, syncLockOf, trackHeightOf } from '../../lib/trackTools';
 import { tip } from '../shell/tip';
 import { openTrackMenuAt } from './commands';
 import { startTrackMove, startTrackSize } from './headDrag';
-import { headToggles } from './headToggles';
+import { headToggles, inlineToggles, singleLineHead } from './headToggles';
 import type { HeadState, HeadToggle } from './headToggles';
 import { selectTrackClips } from './trackClips';
 import { setTrackHeight, toggleSyncLock } from './trackActions';
@@ -52,6 +52,7 @@ function heightKey(e: KeyboardEvent<HTMLElement>, h: number): number | null | un
 /** left column cell of a track row: kind icon, name (double click to rename), toggles, remove. a short row has one line */
 export const TrackHeader = memo(function TrackHeader({ track }: Props) {
   const clipCount = useEditor((s) => selectTrackClips(s.project?.clips, track.id).length);
+  const textOnly = useEditor((s) => clipCount > 0 && selectTrackClips(s.project?.clips, track.id).every((clip) => clip.type === 'text'));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(track.name);
   const [confirm, setConfirm] = useState(false);
@@ -66,10 +67,10 @@ export const TrackHeader = memo(function TrackHeader({ track }: Props) {
   const dropSide = useTrackDrop((s) => (s.over === track.id ? s.side : null));
   const dropText = useTrackDrop((s) => (s.over === track.id ? s.label : ''));
   const h = trackHeightOf(track);
-  const compact = h < HEAD_FULL_H;
+  const compact = singleLineHead(h, !!soundLine);
   const syncOn = syncLockOf(track);
   const state: HeadState = { video: isVideo, target: shown, muted: !!track.muted, solo: on, hidden: !!track.hidden, locked: !!track.locked, syncOff: !syncOn };
-  const list = headToggles(state, compact);
+  const list = compact ? inlineToggles(state) : headToggles(state, false);
 
   useEffect(() => {
     if (editing) {
@@ -198,9 +199,9 @@ export const TrackHeader = memo(function TrackHeader({ track }: Props) {
       className="timeline-head-kind"
       aria-label="track menu"
       onClick={(e) => openTrackMenuAt(e.currentTarget, track.id)}
-      {...tip('track menu', { does: 'select, close gaps, insert a gap, transitions on every cut. a right click on the track works too' })}
+      {...tip('track menu', { does: 'mute, solo, sync lock, remove and other track actions. right click the track for the same menu' })}
     >
-      {isVideo ? <Video size={13} /> : <Music size={13} />}
+      {textOnly ? <Type size={16} /> : isVideo ? <Video size={16} /> : <Music2 size={16} />}
     </button>
   );
 
@@ -218,7 +219,7 @@ export const TrackHeader = memo(function TrackHeader({ track }: Props) {
   ) : (
     <span
       className="timeline-head-name"
-      title="double click to rename"
+      title={track.name + ' · double click to rename'}
       onDoubleClick={() => {
         setDraft(track.name);
         setEditing(true);

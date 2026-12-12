@@ -8,7 +8,11 @@ import { clamp } from './time';
 
 export type ThemeMode = 'auto' | 'dark' | 'light';
 
+export const INTERFACE_FONTS = ['geist', 'inter', 'kode mono'] as const;
+export type InterfaceFont = (typeof INTERFACE_FONTS)[number];
+
 export interface Appearance {
+  font: InterfaceFont;
   mode: ThemeMode;
   /** tint hue in degrees, 0..360 */
   tintHue: number;
@@ -37,7 +41,7 @@ export const TINT_PRESETS: TintPreset[] = [
 export const APPEARANCE_EVENT = 'ncut:appearance';
 
 const STORAGE_KEY = 'ncut.appearance';
-const DEFAULTS: Appearance = { mode: 'auto', tintHue: 150, tintStrength: 0 };
+const DEFAULTS: Appearance = { font: 'geist', mode: 'auto', tintHue: 150, tintStrength: 0 };
 
 function load(): Appearance {
   try {
@@ -45,6 +49,7 @@ function load(): Appearance {
     if (!raw) return DEFAULTS;
     const p = JSON.parse(raw) as Partial<Appearance>;
     return {
+      font: INTERFACE_FONTS.find((font) => font === p.font) ?? DEFAULTS.font,
       mode: p.mode === 'dark' || p.mode === 'light' || p.mode === 'auto' ? p.mode : DEFAULTS.mode,
       tintHue: clamp(Number(p.tintHue) || 0, 0, 360),
       tintStrength: clamp(Number(p.tintStrength) || 0, 0, 100),
@@ -66,6 +71,7 @@ export function resolveTheme(mode: ThemeMode): 'dark' | 'light' {
 
 function apply(a: Appearance): void {
   const root = document.documentElement;
+  root.dataset.font = a.font;
   root.dataset.theme = resolveTheme(a.mode);
   root.style.setProperty('--tint-h', String(a.tintHue));
   root.style.setProperty('--tint-s', String(a.tintStrength / 100));
@@ -80,6 +86,7 @@ export const useAppearance = create<AppearanceState>()((set, get) => ({
   ...DEFAULTS,
   setAppearance(patch) {
     const next: Appearance = {
+      font: patch.font ?? get().font,
       mode: patch.mode ?? get().mode,
       tintHue: clamp(patch.tintHue ?? get().tintHue, 0, 360),
       tintStrength: clamp(patch.tintStrength ?? get().tintStrength, 0, 100),

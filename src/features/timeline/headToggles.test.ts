@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headToggles } from './headToggles';
+import { headToggles, inlineToggles, singleLineHead } from './headToggles';
 import type { HeadState } from './headToggles';
 
 const base: HeadState = { video: true, target: true, muted: false, solo: false, hidden: false, locked: false, syncOff: false };
@@ -16,6 +16,22 @@ describe('head toggles', () => {
     expect(headToggles(base, true)).toEqual(['target', 'mute', 'lock']);
     expect(headToggles(st({ video: false, target: false, syncOff: true }), true)).toEqual(['mute', 'lock', 'sync']);
     expect(headToggles(st({ muted: true, hidden: true, locked: true, syncOff: true }), true)).toEqual(['mute', 'hide', 'lock']);
+  });
+
+  it('uses one row at normal heights and keeps mixer controls visible if they fit', () => {
+    expect(singleLineHead(56, false)).toBe(true);
+    expect(singleLineHead(48, false)).toBe(true);
+    expect(singleLineHead(48, true)).toBe(false);
+    expect(singleLineHead(28, true)).toBe(true);
+    expect(singleLineHead(72, false)).toBe(false);
+  });
+
+  it('shows the primary pair, with room for source targeting and lit controls', () => {
+    expect(inlineToggles(st({ target: false }))).toEqual(['hide', 'lock']);
+    expect(inlineToggles(st({ target: false, video: false }))).toEqual(['mute', 'lock']);
+    expect(inlineToggles(st({ target: false, solo: true }))).toContain('solo');
+    expect(inlineToggles(st({ target: false, muted: true }))).toContain('mute');
+    expect(inlineToggles(base)).toContain('target');
   });
 
   it('room is a limit', () => {

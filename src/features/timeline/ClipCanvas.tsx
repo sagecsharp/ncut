@@ -3,6 +3,7 @@ import type { AudioClip, MediaAsset, VideoClip } from '../../types';
 import { clipGrid, gridLines } from '../../lib/tempo';
 import { getFilmstrip, getWaveform } from '../../media/derived';
 import type { WaveformData } from '../../media/derived';
+import { CLIP_LABEL_H } from './layout';
 import { clipNearView } from './clipWindow';
 import { clipBands, filmstripHeight } from './clipStrip';
 import { cssVar, getAppearanceGen, subscribeView, view } from './view';
@@ -62,7 +63,7 @@ export const ClipCanvas = memo(function ClipCanvas({ clip, asset, zoom, innerH }
   const wantWave = asset.hasAudio;
 
   // how many frames to ask for: enough tiles for the clip at this zoom, quantised to avoid refetch churn
-  const tileW = Math.max(8, innerH * (16 / 9));
+  const tileW = Math.max(8, (innerH - CLIP_LABEL_H) * (16 / 9));
   const sourceSpan = Math.max(0.05, clip.duration * clip.speed);
   const rawCount = Math.ceil(((clip.duration * zoom) / tileW) * (Math.max(asset.duration, 0.1) / sourceSpan));
   const count = Math.min(96, Math.max(8, Math.ceil(rawCount / 8) * 8));
@@ -228,7 +229,9 @@ function drawFilm(ctx: CanvasRenderingContext2D, p: DrawProps, a: number, b: num
   if (!film || film.frames.length === 0 || p.clip.type !== 'video') return;
   if (!clipBands(p.clip.type, h).film) return;
   const f0 = film.frames[0]!;
-  const tileW = Math.max(8, h * (f0.width / Math.max(1, f0.height)));
+  // keep the whole shot visible below a solid label. very short strips use the existing crop.
+  const strip = Math.max(18, h - CLIP_LABEL_H);
+  const tileW = Math.max(8, strip * (f0.width / Math.max(1, f0.height)));
   const first = Math.floor(a / tileW);
   const last = Math.ceil(b / tileW);
   for (let i = first; i < last; i++) {
@@ -239,7 +242,7 @@ function drawFilm(ctx: CanvasRenderingContext2D, p: DrawProps, a: number, b: num
     const x0 = Math.round(x);
     if (frame.width === 0 || frame.height === 0) continue;
     try {
-      ctx.drawImage(frame, x0, 0, Math.round(x + tileW) - x0 + 1, h);
+      ctx.drawImage(frame, x0, h - strip, Math.round(x + tileW) - x0 + 1, strip);
     } catch {
       // a closed bitmap must never break the timeline
     }
@@ -283,7 +286,7 @@ function drawWave(ctx: CanvasRenderingContext2D, p: DrawProps, a: number, b: num
     ctx.fillStyle = cssVar('--clip-audio');
     ctx.fillRect(a, y0, b - a, stripH);
   }
-  ctx.globalAlpha = isVideo ? 0.7 : 0.8;
+  ctx.globalAlpha = isVideo ? 0.78 : 0.66;
   ctx.fillStyle = cssVar('--clip-label');
   const { peaks, peaksPerSecond: pps } = wave;
   const secPerPx = p.clip.speed / p.zoom;

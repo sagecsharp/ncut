@@ -27,7 +27,7 @@ interface Step {
 const SECOND_STEPS: Step[] = [
   { step: 0.5, div: 5 },
   { step: 1, div: 5 },
-  { step: 2, div: 4 },
+  { step: 2, div: 10 },
   { step: 5, div: 5 },
   { step: 10, div: 5 },
   { step: 15, div: 3 },
@@ -111,8 +111,8 @@ export function Ruler({ onPointerDown }: Props) {
       const last = Math.ceil((scroll + W) / zoom / minor);
       const tickColor = cssVar('--text-faint');
       const labelColor = cssVar('--text-dim');
-      const borderColor = cssVar('--border');
-      ctx.font = `10px ${cssVar('--font-mono') || 'monospace'}`;
+      const borderColor = cssVar('--edge');
+      ctx.font = `11px ${cssVar('--font-mono') || 'monospace'}`;
       ctx.textBaseline = 'top';
       const showMinor = minor * zoom >= 4;
       const frameLabels = step < 1;
@@ -135,14 +135,19 @@ export function Ruler({ onPointerDown }: Props) {
         const major = i % div === 0;
         if (!major && !showMinor) continue;
         const x = Math.round((i * minor * zoom - scroll) * dpr) / dpr;
-        const h = major ? 11 : 5;
+        const h = major ? 9 : (i % div) * 2 === div ? 7 : 4;
+        ctx.globalAlpha = major ? 1 : 0.6;
         ctx.fillRect(x, RULER_H - h - 1, 1, h);
       }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = labelColor;
       for (let i = Math.max(0, (Math.ceil(first / div) - 1) * div); i <= last; i += div) {
         const t = i * minor;
         const x = Math.round((t * zoom - scroll) * dpr) / dpr;
-        ctx.fillText(rulerLabel(t, fps, frameLabels), x + 4, 4);
+        const raw = rulerLabel(t, fps, frameLabels);
+        const label = raw.length === 4 && raw[1] === ':' ? '0' + raw : raw;
+        const width = ctx.measureText(label).width;
+        ctx.fillText(label, i === 0 ? x + 7 : x - width / 2, 4);
       }
       ctx.fillStyle = borderColor;
       ctx.fillRect(0, RULER_H - 1, W, 1);
@@ -226,6 +231,7 @@ export function Ruler({ onPointerDown }: Props) {
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(draw);
     };
+    document.fonts.addEventListener('loadingdone', schedule);
     const unsubView = subscribeView(schedule);
     const unsubLabel = subscribeRulerLabel(schedule);
     const unsubDrag = rangeDrag.subscribe(schedule);
@@ -242,6 +248,7 @@ export function Ruler({ onPointerDown }: Props) {
     });
     schedule();
     return () => {
+      document.fonts.removeEventListener('loadingdone', schedule);
       unsubView();
       unsubLabel();
       unsubDrag();

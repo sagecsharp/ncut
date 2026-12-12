@@ -1,9 +1,29 @@
 .props-panel {
+  container: inspector / size;
+  --props-head: var(--panel-header-h);
+  --props-row: calc(var(--control-h) + 12px);
+  --props-inset: min(var(--pane-gutter), 15px);
   height: 100%;
   overflow: hidden;
 }
 .props-panel .panel-body {
   overscroll-behavior: contain;
+  overflow-x: hidden;
+}
+.props-panel .panel-title {
+  font-size: var(--font-size);
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+}
+.props-clip-head {
+  padding-right: calc(var(--props-inset) - 5px);
+}
+.props-clip-head > svg {
+  color: var(--text-dim);
+}
+.props-panel .panel-header .btn-ghost {
+  color: var(--text-dim);
 }
 
 .props-tag {
@@ -17,34 +37,52 @@
 }
 
 .props-section {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--edge);
+}
+.props-section-bar {
+  display: flex;
+  align-items: center;
+  height: var(--props-head);
+  padding: 0 var(--props-inset);
+}
+.props-section-bar > .icon-btn {
+  color: var(--ink-muted);
+  margin-right: -3px;
 }
 .props-section-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: 100%;
-  height: 26px;
-  padding: 0 var(--space-2);
+  flex: 1;
+  gap: 7px;
+  height: 100%;
+  padding: 0;
   border: none;
   background: transparent;
-  color: var(--text-dim);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
+  color: var(--text);
+  font-size: var(--font-size);
+  font-weight: 600;
   text-transform: lowercase;
-  letter-spacing: 0.04em;
   text-align: left;
   cursor: pointer;
 }
-.props-section-head:hover {
-  background: var(--surface-3);
-  color: var(--text);
+.props-section-head svg {
+  color: var(--text-dim);
+}
+.props-section-bar:hover {
+  background: var(--panel-bar);
+}
+.props-section-summary {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
 }
 .props-section-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 2px var(--space-3) var(--space-3);
+  gap: 8px;
+  padding: 3px var(--props-inset) 14px;
 }
 
 .props-row {
@@ -54,7 +92,7 @@
   min-height: var(--control-h);
 }
 .props-label {
-  flex: 0 0 72px;
+  flex: 0 0 clamp(68px, 28%, 100px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -73,7 +111,7 @@
 }
 .props-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   flex: 1;
   min-width: 0;
@@ -120,6 +158,8 @@
 
 .props-seg {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -128,6 +168,11 @@
   height: 16px;
   margin: 0 4px;
   background: var(--border-soft);
+}
+.props-text-align {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 .pivot-dots {
   display: grid;
@@ -198,7 +243,7 @@
   gap: 2px;
 }
 .props-label-wide {
-  flex-basis: 104px;
+  flex-basis: clamp(84px, 35%, 115px);
 }
 .props-grow {
   flex: 1;
@@ -227,10 +272,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding-left: 80px;
+  padding-left: calc(clamp(68px, 28%, 100px) + var(--space-2));
 }
 .props-anim-extra-wide {
-  padding-left: 112px;
+  padding-left: calc(clamp(84px, 35%, 115px) + var(--space-2));
 }
 .props-ease {
   flex: 1;
@@ -277,11 +322,235 @@
 }
 
 /* ---------- tabs of the clip inspector ---------- */
+.props-tabs {
+  justify-content: space-between;
+  padding-inline: calc(var(--props-inset) - 4px);
+  height: calc(var(--panel-header-h) - 5px);
+  background: transparent;
+}
 .props-tabs .tab {
-  flex: 1 1 0;
-  min-width: 0;
   justify-content: center;
-  padding: 0 2px;
+  padding: 0 clamp(3px, 2cqw, 7px);
+  color: var(--ink-muted);
+  font-weight: 490;
+  border-bottom: none;
+  position: relative;
+}
+.props-tabs .tab.is-active {
+  color: var(--text);
+  font-weight: 600;
+}
+.props-tabs .tab.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px 0;
+  height: 2px;
+  background: var(--accent);
+}
+.props-panel .number-field,
+.props-panel .input,
+.props-panel .select {
+  background: var(--field);
+}
+.props-panel .number-field-input {
+  font-weight: 460;
+  text-align: right;
+}
+.props-panel .number-field-suffix,
+.props-panel .number-field-label {
+  color: var(--ink-muted);
+  font-size: var(--font-size-sm);
+}
+.props-panel .slider-field::before {
+  top: auto;
+  height: 2px;
+  background: var(--text-faint);
+}
+.props-panel .slider-field::after {
+  top: auto;
+  height: 2px;
+  width: 2px;
+}
+
+/* The main controls share one column for actions and another for values. */
+.props-section:is([data-section="transform"], [data-section="compositing"]) {
+  --prop-key: 20px;
+  --prop-gap: 6px;
+  --prop-num: 73px;
+}
+.props-section:is([data-section="transform"], [data-section="compositing"]) > .props-section-body {
+  padding-top: 0;
+  gap: 0;
+}
+.props-section:is([data-section="transform"], [data-section="compositing"]) .props-row {
+  min-height: var(--props-row);
+  gap: 10px;
+}
+.props-section:is([data-section="transform"], [data-section="compositing"]) .props-label {
+  flex-basis: 29%;
+}
+.props-section:is([data-section="transform"], [data-section="compositing"]) .props-control {
+  gap: var(--prop-gap);
+}
+.props-section[data-section="transform"] .props-pair {
+  gap: var(--prop-gap);
+}
+.props-section[data-section="transform"] .props-pair:has([aria-label="pos x"]) .number-field-suffix {
+  display: none;
+}
+.props-section[data-section="compositing"] .select {
+  margin-right: calc(var(--prop-gap) + var(--prop-key));
+  font-size: var(--font-size-sm);
+}
+.props-control > :is(.props-diamond, .props-pivot-move) {
+  color: var(--ink-muted);
+  width: var(--prop-key, var(--control-h-sm));
+  height: var(--control-h);
+  flex-shrink: 0;
+}
+.props-control > :is(.props-diamond, .props-pivot-move):is(.is-animated, .is-active, :hover) {
+  color: var(--accent);
+}
+.props-section[data-section="transform"] .props-pair .slider-field::before,
+.props-section[data-section="transform"] .props-pair .slider-field::after,
+.props-with-slider .slider-field::before,
+.props-with-slider .slider-field::after {
+  display: none;
+}
+.props-with-slider .slider-field {
+  flex: 0 0 var(--prop-num);
+  margin-left: var(--prop-gap);
+}
+.props-slider {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h);
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.props-slider::before,
+.props-slider::after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-5);
+  width: 100%;
+  pointer-events: none;
+}
+.props-slider::after {
+  width: calc(5px + (100% - 10px) * var(--progress));
+  background: var(--text-dim);
+}
+.props-slider .range {
+  height: 100%;
+  min-width: 0;
+  z-index: 1;
+}
+.props-slider .range::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.props-slider .range::-moz-range-track {
+  background: transparent;
+}
+.props-slider .range::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -3px;
+}
+.props-slider .range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+}
+.props-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.props-shortcuts .btn {
+  background: transparent;
+  color: var(--text-dim);
+  height: calc(var(--control-h) - 2px);
+  padding: 0 3px;
+}
+.props-shortcuts .btn:is(:hover, [aria-expanded="true"]) {
+  background: var(--surface-4);
+  color: var(--text);
+}
+@container inspector (max-width: 310px) {
+  .props-section:is([data-section="transform"], [data-section="compositing"]) {
+    --prop-num: 65px;
+    --prop-key: 18px;
+    --prop-gap: 4px;
+  }
+  .props-section:is([data-section="transform"], [data-section="compositing"]) .props-row {
+    gap: 5px;
+  }
+  .props-section:is([data-section="transform"], [data-section="compositing"]) .props-label {
+    flex-basis: 27%;
+  }
+  .props-panel .number-field-label {
+    padding-left: 5px;
+  }
+  .props-panel .number-field-input {
+    padding-inline: 3px;
+  }
+  .props-panel .number-field-suffix {
+    padding-right: 5px;
+  }
+  .props-tabs {
+    padding-inline: 5px;
+  }
+  .props-tabs .tab {
+    padding-inline: 3px;
+  }
+}
+@media (max-height: 929px) {
+  .props-panel {
+    --props-head: calc(var(--panel-header-h) - 1px);
+    --props-row: calc(var(--control-h) + 8px);
+  }
+  .props-section-body {
+    padding-bottom: 10px;
+    gap: 6px;
+  }
+  .props-shortcuts {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 820px) {
+  .props-panel {
+    --props-head: calc(var(--panel-header-h) - 2px);
+    --props-row: calc(var(--control-h) + 6px);
+  }
+  .props-section-body {
+    padding-bottom: 7px;
+  }
+  .props-section-head {
+    font-size: var(--font-size-sm);
+  }
+}
+/* A short inspector can still show both primary sections above the fold. */
+@container inspector (max-height: 376px) {
+  .props-section {
+    --props-head: 32px;
+    --props-row: calc(var(--control-h) + 5px);
+  }
+  .props-shortcuts {
+    margin-top: 5px;
+  }
+}
+/* Use the space left by the pane header, tabs and shortcuts for six rows and four headings. */
+@container inspector (min-height: 510px) {
+  .props-section {
+    --props-row: clamp(
+      calc(var(--control-h) + 7px),
+      calc((100cqh - 2 * var(--panel-header-h) - var(--control-h) - 49px) / 10),
+      calc(var(--control-h) + 12px)
+    );
+    --props-head: min(calc(var(--props-row) + 4px), var(--panel-header-h));
+  }
 }
 
 /* the direction loop: eight arrows round a middle, then the angle */

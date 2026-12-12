@@ -38,11 +38,12 @@ export function useFloatingMenu(
   x: number,
   y: number,
   onClose: () => void,
-  opts?: { focusFirst?: boolean },
+  opts?: { focusFirst?: boolean; trigger?: HTMLElement },
 ) {
   const [pos, setPos] = useState({ x, y });
   const opener = useRef<HTMLElement | null>(null);
   const focusFirst = !!opts?.focusFirst;
+  const trigger = opts?.trigger;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -56,6 +57,7 @@ export function useFloatingMenu(
 
   useEffect(() => {
     const onDown = (e: Event) => {
+      if (e.target instanceof Node && trigger?.contains(e.target)) return;
       if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
       onClose();
     };
@@ -91,18 +93,18 @@ export function useFloatingMenu(
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('wheel', onClose, { capture: true, passive: true });
+    window.addEventListener('wheel', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', onClose);
     window.addEventListener('blur', onClose);
     return () => {
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('wheel', onClose, true);
+      window.removeEventListener('wheel', onScroll, true);
       window.removeEventListener('resize', onClose);
       window.removeEventListener('blur', onClose);
     };
-  }, [ref, onClose]);
+  }, [ref, onClose, trigger]);
 
   // a passive effect, so it runs after a closing palette has given its focus back
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, ChevronRight, Pipette } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pipette, RotateCcw } from 'lucide-react';
 import { SliderField, type SliderSource } from '../../components/ui/SliderField';
 import { beginEdit, cancelEdit, endEdit, isHex, toColorInput } from './edit';
 import { FEEL, resolveFeel, type FeelEntry, type FeelKey, type FeelOverride } from './fieldFeel';
@@ -17,7 +17,14 @@ const openState = new Map<string, boolean>();
 let revealHandled = 0;
 
 /** `defaultOpen` (default true) is used until the user has toggled that section */
-export function Section({ id, title, defaultOpen = true, children }: { id: string; title: string; defaultOpen?: boolean; children: ReactNode }) {
+export function Section({ id, title, defaultOpen = true, summary, onReset, children }: {
+  id: string;
+  title: string;
+  defaultOpen?: boolean;
+  summary?: string;
+  onReset?: () => void;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(() => openState.get(id) ?? defaultOpen);
   const head = useRef<HTMLButtonElement>(null);
   // a number, so only the revealed section re-renders
@@ -40,21 +47,29 @@ export function Section({ id, title, defaultOpen = true, children }: { id: strin
   const blurb = SECTION_TIPS[id];
   const headTip = blurb ? tip(title, { does: blurb, side: 'left' }) : { title: open ? `collapse ${title}` : `expand ${title}` };
   return (
-    <section className="props-section">
-      <button
-        ref={head}
-        type="button"
-        className="props-section-head"
-        {...headTip}
-        aria-expanded={open}
-        onClick={() => {
-          openState.set(id, !open);
-          setOpen(!open);
-        }}
-      >
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        <span>{title}</span>
-      </button>
+    <section className="props-section" data-section={id}>
+      <div className="props-section-bar">
+        <button
+          ref={head}
+          type="button"
+          className="props-section-head"
+          {...headTip}
+          aria-expanded={open}
+          onClick={() => {
+            openState.set(id, !open);
+            setOpen(!open);
+          }}
+        >
+          {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+          <span>{title}</span>
+          {summary && !open ? <span className="props-section-summary">{summary}</span> : null}
+        </button>
+        {onReset && open ? (
+          <button type="button" className="icon-btn icon-btn-sm" aria-label={`reset ${title}`} title={`reset ${title}`} onClick={onReset}>
+            <RotateCcw size={14} />
+          </button>
+        ) : null}
+      </div>
       {open ? <div className="props-section-body">{children}</div> : null}
     </section>
   );

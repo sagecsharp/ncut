@@ -1,4 +1,5 @@
 /** which toggles a track header shows. pure: no store, no dom */
+import { DEFAULT_TRACK_H, HEAD_FULL_H } from '../../lib/trackTools';
 
 export type HeadToggle = 'target' | 'mute' | 'solo' | 'hide' | 'lock' | 'sync';
 export const HEAD_ORDER: readonly HeadToggle[] = ['target', 'mute', 'solo', 'hide', 'lock', 'sync'];
@@ -15,6 +16,17 @@ export interface HeadState {
   locked: boolean;
   /** sync lock is off */
   syncOff: boolean;
+}
+
+/** default track sizes keep the name and controls on one line. reserve two lines for custom mix levels and taller tracks. */
+export function singleLineHead(height: number, hasMix: boolean): boolean {
+  return height < HEAD_FULL_H || (!hasMix && height <= DEFAULT_TRACK_H.video);
+}
+
+/** unmodified tracks need visibility (or mute) and lock. an extra slot holds active settings or the source target. */
+export function inlineToggles(s: HeadState): HeadToggle[] {
+  if (s.target || s.solo || s.muted || s.syncOff) return headToggles(s, true);
+  return [s.video ? 'hide' : 'mute', 'lock'];
 }
 
 /** compact: the lit toggles first, then this order of the rest */

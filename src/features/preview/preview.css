@@ -1,5 +1,6 @@
 .preview {
   height: 100%;
+  container: viewer / inline-size;
 }
 
 .preview-stage {
@@ -9,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-3);
+  padding: 13px var(--space-3);
   background: var(--surface-0);
   overflow: hidden;
 }
@@ -42,7 +43,6 @@
 .preview-frame {
   position: relative;
   flex-shrink: 0;
-  outline: 1px solid var(--border-soft);
   contain: layout style;
 }
 .preview-canvas {
@@ -85,6 +85,13 @@
   outline: 1px solid var(--on-accent);
   pointer-events: none;
   will-change: transform;
+}
+/* While the pointer is away, leave the frame clear for judging a cut.
+   Keep pivot placement, touch input and keyboard focus fully visible. */
+@media (hover: hover) and (pointer: fine) {
+  .preview-stage:not(:hover, :focus-visible, :active) .preview-box:not([data-pivoting]) {
+    opacity: 0;
+  }
 }
 .preview-box[data-locked='1'] {
   border-style: dashed;
@@ -182,6 +189,14 @@
   pointer-events: none;
 }
 
+/* A fitted picture can reach the top of the stage. Inset its rotation grip
+   instead of letting it disappear behind the viewer toolbar. */
+.preview-box[data-inset-rotate] .preview-handle-rotate {
+  top: 17px;
+}
+.preview-box[data-inset-rotate] .preview-rotate-stem {
+  top: 0;
+}
 .preview-guide {
   position: absolute;
   display: none;
@@ -209,10 +224,10 @@
   align-items: center;
   gap: var(--space-1);
   flex-shrink: 0;
-  height: 40px;
+  height: calc(var(--panel-header-h) + 6px);
   padding: 0 var(--space-2);
-  background: var(--surface-2);
-  border-top: 1px solid var(--border);
+  background: var(--panel-bar);
+  border-top: 1px solid var(--edge);
 }
 .preview-play {
   width: 40px;
@@ -246,30 +261,99 @@
 .preview-seg {
   display: inline-flex;
   flex-shrink: 0;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
-  overflow: hidden;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-0);
+  border-radius: var(--radius-panel);
 }
 .preview-seg-btn {
   height: var(--control-h-sm);
   padding: 0 var(--space-2);
   border: 0;
-  background: var(--surface-3);
+  background: transparent;
   color: var(--text-dim);
-  font: inherit;
   font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-}
-.preview-seg-btn + .preview-seg-btn {
-  border-left: 1px solid var(--border-soft);
 }
 .preview-seg-btn:hover {
   background: var(--surface-4);
   color: var(--text);
 }
 .preview-seg-btn.is-active {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-muted);
+  color: var(--accent);
+  font-weight: 600;
+}
+.preview-header {
+  padding: 0 11px;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--panel-header-h);
+  align-content: center;
+  row-gap: 3px;
+  padding-block: 3px;
+}
+.preview-header > .icon-btn {
+  flex-shrink: 0;
+}
+.preview-modes .preview-seg-btn {
+  padding: 0 14px;
+  height: min(24px, var(--control-h));
+}
+.preview-header .preview-quality,
+.preview-header .preview-zoom {
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: 500;
+  border-color: transparent;
+  height: var(--control-h);
+}
+.preview-header .preview-quality option {
+  background: var(--solid-2);
+}
+.preview-header .preview-quality:hover,
+.preview-header .preview-zoom:hover {
+  color: var(--text);
+  background: var(--surface-4);
+}
+.preview-zoom::before {
+  content: '';
+  height: 16px;
+  margin-right: 6px;
+  border-left: 1px solid var(--border-soft);
+}
+.preview-header .preview-fit.is-active {
+  display: none;
+}
+@container viewer (max-width: 790px) {
+  .preview-header {
+    column-gap: 2px;
+    padding-inline: 6px;
+  }
+  .preview-header .preview-seg-btn {
+    padding: 0 6px;
+  }
+  .preview-header .preview-zoom::before {
+    display: none;
+  }
+}
+@container viewer (max-width: 520px) {
+  .preview-header .icon-btn {
+    width: 23px;
+  }
+  .preview-header .preview-seg-btn {
+    padding: 0 4px;
+  }
+  .preview-header .preview-zoom {
+    padding: 0 4px;
+    min-width: 0;
+  }
+  .preview-header .preview-quality {
+    max-width: 72px;
+  }
 }
 
 /* ---------- 3d outline in the output view ---------- */

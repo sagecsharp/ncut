@@ -1,5 +1,5 @@
 /*
- * ncut theme. monochrome, high contrast, flat. kode mono everywhere.
+ * ncut theme. monochrome, high contrast, flat. geist for controls, monospaced readouts, kode mono wordmark.
  * the black palette is matched to near-black neutral grays (#111 wells, #1a1a1a panels, #222 controls, #d4d4d4 text).
  *
  * two palettes: black (default) and white. lib/appearance.ts sets data-theme="dark|light" on <html>
@@ -37,8 +37,8 @@
   --c-clip: calc(var(--tint-s) * 0.06);
 
   /* the solid surface colors, darkest to lightest. the --surface-N tokens below are what stylesheets use. */
-  --solid-0: oklch(0.178 var(--c-surface) var(--tint-h)); /* wells: preview backdrop, timeline lanes */
-  --solid-1: oklch(0.205 var(--c-surface) var(--tint-h)); /* app background */
+  --solid-0: oklch(0.17 var(--c-surface) var(--tint-h)); /* wells: preview backdrop, timeline lanes */
+  --solid-1: oklch(0.2 var(--c-surface) var(--tint-h)); /* app background */
   --solid-2: oklch(0.22 var(--c-surface) var(--tint-h)); /* panels */
   --solid-3: oklch(0.255 var(--c-surface) var(--tint-h)); /* panel headers, raised rows, controls */
   --solid-4: oklch(0.3 var(--c-surface) var(--tint-h)); /* hover on controls */
@@ -54,11 +54,11 @@
   --scrim: oklch(0.1 0 0 / 0.6); /* modal backdrop */
 
   --border: oklch(0.15 var(--c-surface) var(--tint-h)); /* separators between panels */
-  --border-soft: oklch(0.4 var(--c-surface) var(--tint-h)); /* outlines on controls */
+  --border-soft: oklch(0.34 var(--c-surface) var(--tint-h)); /* outlines on controls */
 
-  --text: oklch(0.89 var(--c-text) var(--tint-h));
-  --text-dim: oklch(0.72 var(--c-text) var(--tint-h));
-  --text-faint: oklch(0.56 var(--c-text) var(--tint-h));
+  --text: oklch(0.94 var(--c-text) var(--tint-h));
+  --text-dim: oklch(0.79 var(--c-text) var(--tint-h));
+  --text-faint: oklch(0.66 var(--c-text) var(--tint-h));
 
   /* the accent is white, drifting toward the tint color as strength goes up */
   --accent: oklch(calc(0.94 - var(--tint-s) * 0.13) var(--c-accent) var(--tint-h));
@@ -84,19 +84,27 @@
   --playhead: var(--text);
   --snap-line: var(--accent);
 
-  --radius: 4px;
+  --panel-bar: color-mix(in oklch, var(--surface-2) 77%, var(--surface-3));
+  --field: var(--surface-3);
+  --edge: color-mix(in oklch, var(--surface-2) 91%, var(--text));
+  --ink-muted: var(--text-faint);
+  --pane-gutter: clamp(10px, 1vw, 16px);
+  --pane-gap: 5px;
+  --radius-panel: 6px;
+  --radius: 5px;
   --radius-sm: 3px;
 
   --control-h: 28px;
   --control-h-sm: 22px;
-  --header-h: 40px;
-  --panel-header-h: 32px;
+  --header-h: 52px;
+  --panel-header-h: 44px;
 
-  --font: 'Kode Mono', 'Ubuntu Mono', 'Cascadia Mono', Consolas, monospace;
-  --font-mono: 'Kode Mono', 'Ubuntu Mono', 'Cascadia Mono', Consolas, monospace;
-  --font-size: 12px;
-  --font-size-sm: 11px;
-  --font-size-xs: 10px;
+  --brand-font: 'Kode Mono', Consolas, monospace;
+  --font: 'Geist Variable', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Cascadia Mono', Consolas, monospace;
+  --font-size: 13px;
+  --font-size-sm: 12px;
+  --font-size-xs: 11px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -205,4 +213,43 @@
   --surface-3: var(--solid-3);
   --surface-4: var(--solid-4);
   --surface-5: var(--solid-5);
+}
+
+/* Interface density tracks the available workspace. Tool buttons stay at least 25px tall. */
+@media (min-width: 1800px) and (min-height: 1040px) {
+  :root {
+    --font-size: 14px;
+    --font-size-sm: 13px;
+    --font-size-xs: 12px;
+    --header-h: 56px;
+    --panel-header-h: 46px;
+    --control-h: 30px;
+  }
+}
+@media (max-height: 929px) {
+  :root {
+    --header-h: 47px;
+    --panel-header-h: 40px;
+    --control-h: 26px;
+  }
+}
+@media (max-height: 820px), (max-width: 1220px) {
+  :root {
+    --header-h: 43px;
+    --panel-header-h: 37px;
+    --control-h: 25px;
+    --pane-gap: 4px;
+    --font-size: 12px;
+    --font-size-sm: 11.5px;
+  }
+}
+:root[data-font='inter'] {
+  --font: 'Inter Variable', 'Segoe UI', sans-serif;
+}
+:root[data-font='kode mono'] {
+  --font: var(--brand-font);
+  --font-mono: var(--brand-font);
+  --font-size: 12px;
+  --font-size-sm: 11.5px;
+  --font-size-xs: 10.5px;
 }

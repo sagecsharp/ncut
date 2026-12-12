@@ -106,7 +106,7 @@ export const LinksSection = memo(function LinksSection({ clip }: { clip: Clip })
   const parentName = parent ? (parentLabel ?? parent.name) : '';
 
   return (
-    <Section id="attach" title="attach">
+    <Section id="attach" title="attach" defaultOpen={!!parent || children.length > 0 || groupSize > 1}>
       {visual ? (
         <>
           <ParentSelect

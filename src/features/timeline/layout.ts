@@ -9,7 +9,7 @@ export const LANE_H_VIDEO = DEFAULT_TRACK_H.video;
 export const LANE_H_AUDIO = DEFAULT_TRACK_H.audio;
 /** vertical gap between a lane edge and the clip inside it */
 export const CLIP_INSET = 3;
-export const CLIP_LABEL_H = 14;
+export const CLIP_LABEL_H = 17;
 /** snap distance in screen pixels */
 export const SNAP_PX = 8;
 /** minimum blank space after the last clip, in px */

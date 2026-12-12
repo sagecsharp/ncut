@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useRef } from 'react';
+import { createContext, memo, useContext, useRef, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, Diamond } from 'lucide-react';
 import { SliderField, type SliderSource } from '../../components/ui/SliderField';
 import { roundShown } from '../../components/ui/numberFormat';
@@ -23,6 +23,8 @@ const actions = () => useEditor.getState();
 export const InspectedClip = createContext<Clip | null>(null);
 
 export interface AnimFieldProps extends FeelOverride {
+  /** an additional direct slider, in display units. the number box retains the full range. */
+  slider?: readonly [number, number];
   /** clip id */
   id: string;
   /** animatable property name, see lib/anim.ts (x, scale, volume, amount, p.<key> ...) */
@@ -56,6 +58,7 @@ export function easeKeyIndex(keys: readonly Keyframe[], local: number, tol: numb
 
 /** the shared row markup, also used by the bend topic's GroupBendField */
 export interface ViewProps {
+  slider?: readonly [number, number];
   label: string;
   title: string;
   wide?: boolean;
@@ -78,6 +81,50 @@ export interface ViewProps {
   dragText?: string | null;
 }
 
+/** The same edit as the number box, including pause, playhead time, undo and escape. */
+function QuickSlider({ field, limits }: { field: ViewProps; limits: readonly [number, number] }) {
+  const [min, max] = limits;
+  const value = clamp(field.value ?? min, min, max);
+  const editing = useRef(false);
+  const finish = () => {
+    if (editing.current) endEdit();
+    editing.current = false;
+  };
+  return (
+    <div className="props-slider" style={{ '--progress': (value - min) / (max - min) } as CSSProperties}>
+      <input
+        className="range"
+        type="range"
+        min={min}
+        max={max}
+        step={field.feel.step}
+        value={value}
+        aria-label={`${field.label} slider`}
+        onPointerDown={field.onPress}
+        onChange={(e) => {
+          if (!editing.current) {
+            field.onStart();
+            editing.current = true;
+          }
+          field.onValue(e.currentTarget.valueAsNumber, 'drag');
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !editing.current) return;
+          e.stopPropagation();
+          cancelEdit();
+          editing.current = false;
+          e.currentTarget.blur();
+        }}
+        onKeyUp={finish}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        onLostPointerCapture={finish}
+        onBlur={finish}
+      />
+    </div>
+  );
+}
+
 /** the shared markup. pure: all state comes in as props. */
 export function FieldView(p: ViewProps) {
   const { label, title, wide, feel, value, animated, keyHere } = p;
@@ -86,7 +133,8 @@ export function FieldView(p: ViewProps) {
     <div className="props-anim">
       <div className="props-row" title={title}>
         <span className={`field-label props-label${wide ? ' props-label-wide' : ''}`}>{label}</span>
-        <div className="props-control">
+        <div className={p.slider ? 'props-control props-with-slider' : 'props-control'}>
+          {p.slider ? <QuickSlider field={p} limits={p.slider} /> : null}
           <SliderField
             className="props-grow"
             ariaLabel={label}
@@ -101,7 +149,7 @@ export function FieldView(p: ViewProps) {
             perPx={feel.perPx}
             origin={feel.origin}
             rest={feel.rest}
-            suffix={feel.unit || undefined}
+            suffix={feel.unit === 'deg' ? '°' : feel.unit || undefined}
             mixedFrom={p.mixedFrom}
             dragText={p.dragText}
             onPress={p.onPress}
@@ -165,6 +213,7 @@ export function FieldView(p: ViewProps) {
 }
 
 interface BodyProps {
+  slider?: readonly [number, number];
   id: string;
   prop: string;
   label: string;
@@ -290,7 +339,7 @@ export const AnimField = memo(function AnimField(props: AnimFieldProps) {
   const entry = typeof props.feel === 'string' ? FEEL[props.feel] : props.feel;
   const feel = resolveFeel(entry, ctx, props);
   const { id, prop, label, title, wide, fallback } = props;
-  const body: BodyProps = { id, prop, label, title, wide, fallback, feel, start: clip.start, duration: clip.duration, fps };
+  const body: BodyProps = { id, prop, label, title, wide, fallback, feel, start: clip.start, duration: clip.duration, fps, slider: props.slider };
   const keys = clip.keyframes?.[props.prop];
   if (keys && keys.length > 0) return <AnimatedBody key={props.prop} {...body} keys={keys} clip={clip} />;
   const base = baseValue(clip, props.prop);

@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import type { Track } from '../../types';
 import { hasSound } from '../../lib/audioCross';
-import { HEAD_FULL_H, stepIndex, syncLockOf, trackHeightOf } from '../../lib/trackTools';
+import { stepIndex, syncLockOf, trackHeightOf } from '../../lib/trackTools';
 import { trackSoundLine } from '../../lib/mix';
 import { useEditor } from '../../store/editorStore';
 import { useSolo } from '../../store/solo';
@@ -42,7 +42,7 @@ import { planTrackCrossfades } from './crossfadePlan';
 import { closeGapsOnTrack, insertGapAt, selectAfterPlayhead, selectTrackClips } from './actions';
 import { toggleTargetOf, useIsTarget } from './editTargets';
 import { useFloatingMenu } from './menuBehavior';
-import { headToggles } from './headToggles';
+import { headToggles, inlineToggles, singleLineHead } from './headToggles';
 import type { HeadState, HeadToggle } from './headToggles';
 import { moveTrackStep, setTrackHeight, toggleSyncLock } from './trackActions';
 
@@ -124,9 +124,9 @@ function CompactItems({ track, onClose }: CompactProps) {
     const timer = window.setTimeout(() => setConfirm(false), 2500);
     return () => window.clearTimeout(timer);
   }, [confirm]);
-  if (trackHeightOf(track) >= HEAD_FULL_H) return null;
+  if (!singleLineHead(trackHeightOf(track), !!trackSoundLine(track))) return null;
   const state: HeadState = { video: track.kind === 'video', target: shown, muted: !!track.muted, solo, hidden: !!track.hidden, locked: !!track.locked, syncOff: !syncLockOf(track) };
-  const inHead = new Set<HeadToggle>(headToggles(state, true));
+  const inHead = new Set<HeadToggle>(inlineToggles(state));
   const hidden = headToggles(state, false).filter((t) => t !== 'sync' && !inHead.has(t));
   const update = (patch: Partial<Pick<Track, 'muted' | 'hidden' | 'locked'>>) => useEditor.getState().updateTrack(track.id, patch);
   const part = track.kind === 'video' ? 'picture' : 'sound';

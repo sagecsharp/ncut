@@ -1,13 +1,31 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import { lastFrameIn } from '../../lib/inOut';
 import { formatTimecode } from '../../lib/time';
 import { useEditor } from '../../store/editorStore';
+import { usePlayback } from '../../store/playback';
 import { tip } from '../shell/tip';
 import { clearInOut } from './rangeActions';
 import { rangeDrag } from './rangeDrag';
 import { liveRange } from './rangeRuler';
 import './range.css';
+
+/** update just the readout while the timeline plays */
+function PlayheadTime({ fps }: { fps: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const tc = formatTimecode(usePlayback.getState().time, fps);
+      const text = tc.length <= 9 ? '00:' + tc : tc;
+      if (el.textContent !== text) el.textContent = text;
+    };
+    update();
+    return usePlayback.subscribe(update);
+  }, [fps]);
+  return <span className="timeline-timecode-now mono" ref={ref} title="playhead position" />;
+}
 
 /** the corner of the ruler row: the range as numbers, following a bracket drag, and a button that clears it */
 export function RangeCorner() {
@@ -15,7 +33,7 @@ export function RangeCorner() {
   const fps = useEditor((s) => s.project?.fps ?? 30);
   const drag = useSyncExternalStore(rangeDrag.subscribe, rangeDrag.get);
   const r = liveRange(stored, drag);
-  if (!r) return null;
+  if (!r) return <PlayheadTime fps={fps} />;
   let text: string;
   if (r.in !== undefined && r.out !== undefined) text = `in to out ${formatTimecode(r.out - r.in, fps)}`;
   else if (r.in !== undefined) text = `in ${formatTimecode(r.in, fps)}`;

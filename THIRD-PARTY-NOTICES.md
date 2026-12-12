@@ -166,6 +166,24 @@ SOFTWARE.
 
 the font files come from fontsource (https://fontsource.org) and are bundled as published, not changed.
 
+### geist (@fontsource-variable/geist 5.3.1, OFL-1.1)
+
+```text
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+```
+
+### geist mono (@fontsource-variable/geist-mono 5.3.1, OFL-1.1)
+
+```text
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+```
+
+### inter (@fontsource-variable/inter 5.3.2, OFL-1.1)
+
+```text
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+```
+
 ### abril fatface (@fontsource/abril-fatface 5.3.0, OFL-1.1)
 
 ```text

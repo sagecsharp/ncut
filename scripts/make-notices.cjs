@@ -84,8 +84,8 @@ function bundledNames(root, manifest) {
 function buildNotices(root) {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const packages = bundledNames(root, manifest).map((n) => ({ ...readPackage(root, n.name), via: n.via }));
-  const fonts = packages.filter((p) => p.name.startsWith('@fontsource/'));
-  const code = packages.filter((p) => !p.name.startsWith('@fontsource/'));
+  const fonts = packages.filter((p) => /^@fontsource(-variable)?\//.test(p.name));
+  const code = packages.filter((p) => !fonts.includes(p));
 
   const out = [];
   out.push('# third party notices');
@@ -135,7 +135,7 @@ function buildNotices(root) {
   out.push('');
   const bodies = new Map();
   for (const p of fonts) {
-    const family = p.name.slice('@fontsource/'.length).replace(/-/g, ' ');
+    const family = p.name.split('/')[1].replace(/-/g, ' ');
     out.push(`### ${family} (${p.name} ${p.version}, ${p.license})`);
     out.push('');
     let notice;

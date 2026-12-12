@@ -3,7 +3,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--surface-1);
+  padding: 0 var(--pane-gap) var(--pane-gap);
+  background: var(--border);
 }
 .editor-top {
   display: flex;
@@ -16,6 +17,11 @@
   flex-shrink: 0;
   min-width: 0;
   min-height: 0;
+}
+.editor-pane > .panel,
+.editor-bottom > .panel {
+  border-radius: var(--radius-panel);
+  overflow: clip;
 }
 .editor-pane > * {
   flex: 1;
@@ -47,15 +53,86 @@
   background: var(--accent-press);
 }
 .splitter-v {
-  width: 3px;
+  width: var(--pane-gap);
   cursor: col-resize;
 }
 .splitter-h {
-  height: 3px;
+  height: var(--pane-gap);
   cursor: row-resize;
 }
 
 /* wallpaper: the dim layer is the app background, the panels lie on it */
 :root[data-wallpaper='on'] .editor {
   background: transparent;
+}
+
+.editor-bottom > .panel {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.editor-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: clamp(22px, 2.5vh, 26px);
+  padding: 0 var(--pane-gutter);
+  border-top: 1px solid var(--edge);
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+.editor-status > span + span,
+.editor-status .interface-font {
+  border-left: 1px solid var(--border-soft);
+  padding-left: 11px;
+}
+.editor-status > span {
+  line-height: 1.1;
+}
+.editor-status .fps-counter {
+  position: static;
+  margin-left: auto;
+  background: none;
+  border-color: transparent;
+  z-index: auto;
+}
+.editor-status .fps-counter:hover {
+  background: var(--surface-4);
+}
+.editor-status .fps-counter.is-collapsed {
+  background: var(--ink-muted);
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+}
+.editor-status .interface-font {
+  gap: 4px;
+  height: 12px;
+}
+.editor-status .interface-font .field-label {
+  color: var(--ink-muted);
+  font-size: inherit;
+}
+.editor-status .interface-font select {
+  background: transparent;
+  border-color: transparent;
+  font-size: inherit;
+  font-weight: 540;
+  padding: 0 2px;
+  height: 20px;
+  field-sizing: content;
+}
+.editor-status .interface-font option {
+  background: var(--solid-2);
+}
+.editor-status .interface-font select:hover {
+  background: var(--surface-4);
+}
+@media (max-width: 750px) {
+  .editor-status .interface-font .field-label,
+  .editor-status .fps-counter-ms {
+    display: none;
+  }
 }

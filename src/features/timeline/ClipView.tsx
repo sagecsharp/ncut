@@ -1,11 +1,12 @@
 import { memo } from 'react';
-import { Camera, Crop, Group, Paperclip, Shapes, Sparkles, VolumeX, Wind } from 'lucide-react';
+import { Camera, Crop, Film, Group, Image, Music2, Paperclip, Shapes, Sparkles, Type, VolumeX, Wind } from 'lucide-react';
 import type { Clip, MediaAsset } from '../../types';
 import { hasKeyframes } from '../../lib/anim';
 import { canBeParent } from '../../lib/links';
 import { isVisualClip } from '../../types';
 import { useEditor } from '../../store/editorStore';
 import { ClipCanvas } from './ClipCanvas';
+import { clipLabelHeight } from './clipStrip';
 import { effectOnLabel, targetNameById } from './effectTarget';
 import { KeyMarks } from './KeyMarks';
 import { CLIP_INSET } from './layout';
@@ -70,7 +71,7 @@ export const ClipView = memo(function ClipView({ clip, selected, zoom, laneH, as
       {(clip.type === 'video' || clip.type === 'audio') && asset ? <ClipCanvas clip={clip} asset={asset} zoom={zoom} innerH={h - 2} /> : null}
       {fadeIn > 1 ? <div className="timeline-fade is-in" style={{ width: Math.min(fadeIn, w) }} /> : null}
       {fadeOut > 1 ? <div className="timeline-fade is-out" style={{ width: Math.min(fadeOut, w) }} /> : null}
-      <div className="timeline-clip-label">
+      <div className="timeline-clip-label" style={{ height: clipLabelHeight(h - 2) }}>
         {clip.group ? (
           <Group size={11} className="timeline-clip-icon" aria-label="in a group">
             <title>in a group</title>
@@ -80,6 +81,10 @@ export const ClipView = memo(function ClipView({ clip, selected, zoom, laneH, as
         {isVisualClip(clip) && clip.parent ? <AttachMark parentId={clip.parent} /> : null}
         {isVisualClip(clip) && clip.matte ? <MatteMark clipId={clip.id} matte={clip.matte} /> : null}
         {muted ? <VolumeX size={11} aria-label="muted" className="timeline-clip-mute" /> : null}
+        {clip.type === 'video' && w >= 56 ? <Film size={12} aria-hidden="true" className="timeline-clip-icon" /> : null}
+        {clip.type === 'audio' && w >= 56 ? <Music2 size={12} aria-hidden="true" className="timeline-clip-icon" /> : null}
+        {clip.type === 'image' && w >= 56 ? <Image size={12} aria-hidden="true" className="timeline-clip-icon" /> : null}
+        {clip.type === 'text' && w >= 56 ? <Type size={14} aria-hidden="true" className="timeline-clip-icon" /> : null}
         {isEffect && w >= 40 ? <Sparkles size={11} aria-hidden="true" className="timeline-clip-icon" /> : null}
         {clip.type === 'shape' && w >= 40 ? <Shapes size={11} aria-hidden="true" className="timeline-clip-icon" /> : null}
         {clip.type === 'camera' && w >= 40 ? <Camera size={11} aria-hidden="true" className="timeline-clip-icon" /> : null}

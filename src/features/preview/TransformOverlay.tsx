@@ -180,6 +180,8 @@ const SelBox = memo(function SelBox({ clipId, view }: { clipId: string; view: Vi
       if (el.dataset.bent !== bentFlag) el.dataset.bent = bentFlag;
       const w = box.width * f;
       const h = box.height * f;
+      const top = (box.cy - box.height / 2) * f;
+      el.toggleAttribute('data-inset-rotate', top < 15 && h > 65);
       const ws = `${w}px`;
       const hs = `${h}px`;
       const ts = `translate3d(${box.cx * f - w / 2}px, ${box.cy * f - h / 2}px, 0) rotate(${box.rotation}deg)`;

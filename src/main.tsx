@@ -1,5 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@fontsource-variable/inter';
 import '@fontsource/kode-mono/400.css';
 import '@fontsource/kode-mono/500.css';
 import '@fontsource/kode-mono/700.css';

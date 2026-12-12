@@ -36,6 +36,7 @@ body {
   font-family: var(--font);
   font-size: var(--font-size);
   line-height: 1.4;
+  font-weight: 450;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -58,6 +59,27 @@ textarea {
 
 svg {
   flex-shrink: 0;
+}
+
+.lucide {
+  stroke-width: 1.7;
+}
+.interface-font {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.interface-font select {
+  font-size: var(--font-size-sm);
+}
+.ncut-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 700 21px/1 var(--brand-font);
+  letter-spacing: -1.65px;
 }
 
 /* flat scrollbars */
@@ -104,6 +126,7 @@ svg {
   gap: 6px;
   height: var(--control-h);
   padding: 0 12px;
+  font-weight: 510;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
   background: var(--surface-3);
@@ -132,7 +155,7 @@ svg {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  font-weight: 500;
+  font-weight: 620;
 }
 .btn-primary:hover {
   background: var(--accent-hover);
@@ -360,9 +383,9 @@ input[type='color'].input {
   gap: var(--space-2);
   flex-shrink: 0;
   height: var(--panel-header-h);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  background: var(--surface-3);
-  border-bottom: 1px solid var(--border);
+  padding: 0 var(--pane-gutter);
+  background: var(--panel-bar);
+  border-bottom: 1px solid var(--edge);
 }
 .panel-title {
   flex: 1;
@@ -386,8 +409,8 @@ input[type='color'].input {
   align-items: stretch;
   flex-shrink: 0;
   height: var(--panel-header-h);
-  background: var(--surface-3);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel-bar);
+  border-bottom: 1px solid var(--edge);
 }
 .tab {
   display: inline-flex;
@@ -408,7 +431,7 @@ input[type='color'].input {
 .tab.is-active {
   color: var(--text);
   border-bottom-color: var(--accent);
-  background: var(--surface-2);
+  font-weight: 590;
 }
 
 /* ---------- menus ---------- */

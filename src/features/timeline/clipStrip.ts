@@ -11,9 +11,17 @@ export function filmstripHeight(innerH: number): number {
   return innerH <= 48 ? 48 : 96;
 }
 
+/** keep six pixels of waveform visible even on the shortest (28px) track */
+export function clipLabelHeight(innerH: number): number {
+  return Math.min(CLIP_LABEL_H, Math.max(14, innerH - 6));
+}
+
 /** the bands of a clip box of inner height h. video: the strip on top, the sound at the bottom. audio: the sound under the label */
 export function clipBands(type: 'video' | 'audio', h: number): { film: boolean; waveTop: number; waveH: number } {
-  if (type === 'audio') return { film: false, waveTop: CLIP_LABEL_H, waveH: h - CLIP_LABEL_H };
+  if (type === 'audio') {
+    const waveTop = clipLabelHeight(h);
+    return { film: false, waveTop, waveH: h - waveTop };
+  }
   const waveH = Math.min(Math.round(0.4 * h), VIDEO_WAVE_MAX);
   return { film: h >= FILM_MIN_H, waveTop: h - waveH, waveH };
 }

@@ -33,6 +33,7 @@ describe('clipBands', () => {
     expect(clipBands('video', 232)).toEqual({ film: true, waveTop: 192, waveH: 40 });
   });
   it('the audio wave fills under the label', () => {
+    expect(clipBands('audio', 20)).toEqual({ film: false, waveTop: 14, waveH: 6 });
     expect(clipBands('audio', 40)).toEqual({ film: false, waveTop: CLIP_LABEL_H, waveH: 40 - CLIP_LABEL_H });
     expect(clipBands('audio', 232).waveH).toBe(232 - CLIP_LABEL_H);
   });

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, Keyboard, Redo2, Search, Settings, Undo2 } from 'lucide-react';
+import { ChevronDown, CircleCheck, Download, Keyboard, Redo2, Search, Settings, Undo2 } from 'lucide-react';
+import { Brand } from '../../components/ui/Brand';
 import { useCanRedo, useCanUndo, useEditor } from '../../store/editorStore';
 import { closeProject, useSaveState } from '../../store/session';
 import type { SaveStatus } from '../../store/session';
@@ -49,6 +50,7 @@ function SaveIndicator() {
       role="status"
       title="projects are stored in this browser and saved automatically"
     >
+      {saveState === 'saved' && <CircleCheck size={13} />}
       {SAVE_LABEL[saveState]}
     </span>
   );
@@ -123,39 +125,43 @@ export function Header() {
   return (
     <header className="shell-header">
       <div className="shell-header-left">
-        <button className="icon-btn" onClick={back} {...tip('back to projects', { does: 'close the project, it is saved' })} aria-label="back to projects">
-          <ArrowLeft size={16} />
+        <button className="shell-brand" onClick={back} {...tip('back to projects', { does: 'close the project, it is saved' })} aria-label="back to projects">
+          <Brand />
         </button>
-        <span className="shell-mark" aria-hidden="true">
-          ncut
-        </span>
+        <span className="shell-sep" />
+        <button className="icon-btn" onClick={undo} disabled={!canUndo} {...tip('undo', { keys: 'undo', off: canUndo ? null : REASON_TEXT.noUndo })} aria-label="undo">
+          <Undo2 size={17} />
+        </button>
+        <button className="icon-btn" onClick={redo} disabled={!canRedo} {...tip('redo', { keys: 'redo', off: canRedo ? null : REASON_TEXT.noRedo })} aria-label="redo">
+          <Redo2 size={17} />
+        </button>
+      </div>
+      <div className="shell-project">
         <ProjectName />
+        <button className="icon-btn icon-btn-sm" onClick={openSettings} aria-label="project settings" {...tip('project settings')}>
+          <ChevronDown size={13} />
+        </button>
+        <span className="shell-sep" />
         <SaveIndicator />
       </div>
       <div className="shell-header-right">
-        <button className="icon-btn" onClick={undo} disabled={!canUndo} {...tip('undo', { keys: 'undo', off: canUndo ? null : REASON_TEXT.noUndo })} aria-label="undo">
-          <Undo2 size={16} />
-        </button>
-        <button className="icon-btn" onClick={redo} disabled={!canRedo} {...tip('redo', { keys: 'redo', off: canRedo ? null : REASON_TEXT.noRedo })} aria-label="redo">
-          <Redo2 size={16} />
-        </button>
-        <span className="shell-sep" />
         <button className="icon-btn" onClick={openPalette} {...tip('search actions', { does: 'every action by name, also the ones without a key', keys: 'palette' })} aria-label="search actions">
-          <Search size={16} />
+          <Search size={17} />
         </button>
         <button className="icon-btn" onClick={openShortcuts} {...tip('keyboard shortcuts', { does: 'every key and mouse move, searchable', keys: 'shortcuts' })} aria-label="keyboard shortcuts">
-          <Keyboard size={16} />
+          <Keyboard size={17} />
         </button>
         <button className="icon-btn" onClick={openSettings} {...tip('settings', { does: 'theme, layout, 3d controls, mcp, updates and this project', keys: 'settings' })} aria-label="settings">
-          <Settings size={16} />
+          <Settings size={17} />
         </button>
+        <span className="shell-sep" />
         <button
-          className="btn btn-primary"
+          className="btn btn-primary shell-export"
           onClick={openExport}
           disabled={!hasClips}
           {...tip('export', { does: 'a video, gif, picture or sound file', keys: 'export', off: hasClips ? null : REASON_TEXT.addClip })}
         >
-          <Download size={14} />
+          <Download size={16} />
           export
         </button>
       </div>

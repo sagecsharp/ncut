@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Crosshair, Ellipsis, Italic, Maximize, Minimize, RotateCcw, SquareDashed, Strikethrough, Underline } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Camera, Diamond, Ellipsis, Film, Image, Italic, Music2, Shapes, Sparkles, SquareDashed, Strikethrough, Type, Underline } from 'lucide-react';
 import { getClipBox } from '../../engine/draw';
 import { pivotOffset } from '../../engine/pivot';
 import { FontPicker } from '../fonts/FontPicker';
 import { isAnimated, resolveClip } from '../../lib/anim';
-import { formatTimecode } from '../../lib/time';
+import { clamp, formatTimecode } from '../../lib/time';
 import { usePlayback } from '../../store/playback';
 import { useAsset, useClip, useEditor } from '../../store/editorStore';
 import type { ClipMove } from '../../store/editorStore';
@@ -27,7 +27,7 @@ import { FocusSection } from './FocusSection';
 import { AnimationSection, CameraSection, ThreeDSection } from './Sections3d';
 import { BeatSyncSection, TempoSection } from './BeatSections';
 import { hasKeys } from './keyActions';
-import { LookSection } from './LookSection';
+import { CompositingSection, CropSection, LookSection } from './LookSection';
 import { ColorSection } from './ColorSection';
 import { GradeSection } from './GradeSection';
 import { AudioSection } from './AudioSection';
@@ -107,7 +107,7 @@ interface ClipSectionProps {
 
 const ClipSection = memo(function ClipSection({ id, trackId, name, start, duration, srcIn, srcOut, fps, mediaId, mediaKind }: ClipSectionProps) {
   return (
-    <Section id="clip" title="clip">
+    <Section id="clip" title="clip details" defaultOpen={mediaKind !== 'video' && mediaKind !== 'image'}>
       <Row label="name" title="clip name">
         <input
           className="input"
@@ -186,12 +186,58 @@ function centeredNow(id: string, over: Partial<Transform>): { x: number; y: numb
   return centeredXY(p, clipNow(clip), over);
 }
 
-const TransformSection = memo(function TransformSection({ id }: { id: string }) {
+/** Once either axis has keys, show both independent rows with their own easing and navigation. */
+function PositionFields({ clip, separate }: { clip: VisualClip; separate: boolean }) {
+  const id = clip.id;
+  const title = (axis: 'x' | 'y') => clip.pivot
+    ? `${axis} of the pivot from the canvas center (px)`
+    : `${axis} offset from the canvas center (px)`;
+  const axes = ['x', 'y'] as const;
+  if (separate || axes.some((axis) => isAnimated(clip, axis))) {
+    return <>{axes.map((axis) => (
+      <AnimField key={axis} id={id} prop={axis} label={`pos ${axis}`} title={title(axis)} feel={axis} />
+    ))}</>;
+  }
+  const time = () => clamp(usePlayback.getState().time, clip.start, clip.start + clip.duration);
+  const keyBoth = () => {
+    const st = actions();
+    const t = time();
+    if (st.project?.tracks.find((track) => track.id === clip.trackId)?.locked) return;
+    st.pushHistory();
+    for (const axis of axes) st.setKeyframe(id, axis, t, undefined, undefined, { skipHistory: true });
+  };
+  return (
+    <Row label="position" title="position in pixels from the canvas center">
+      <Pair>
+        {axes.map((axis) => (
+          <FeelField
+            key={axis}
+            feel={axis}
+            label={axis}
+            ariaLabel={`pos ${axis}`}
+            title={title(axis)}
+            value={clip.transform[axis]}
+            onChange={(v) => actions().setClipValue(id, axis, time(), v, liveOpts())}
+          />
+        ))}
+      </Pair>
+      <button
+        type="button"
+        className="icon-btn icon-btn-sm props-diamond"
+        aria-label="add keyframe for position"
+        {...tip('key position', { does: 'key both axes. use more to key just x or y' })}
+        onClick={keyBoth}
+      >
+        <Diamond size={12} />
+      </button>
+    </Row>
+  );
+}
+
+const TransformSection = memo(function TransformSection({ clip }: { clip: VisualClip }) {
+  const id = clip.id;
+  const [expanded, setExpanded] = useState(false);
   const ids = useMemo(() => [id], [id]);
-  const hasPivot = useEditor((s) => {
-    const c = s.project?.clips.find((k) => k.id === id);
-    return !!c && isVisualClip(c) && !!c.pivot;
-  });
   // fill: scale so the clip's box (media, text or shape) covers the whole canvas
   const fill = () => {
     const p = actions().project;
@@ -209,48 +255,35 @@ const TransformSection = memo(function TransformSection({ id }: { id: string }) 
   };
   const reset = () => {
     const over = { scale: DEFAULT_TRANSFORM.scale, ...STRETCH_REST, rotation: 0 };
-    setValuesNow(id, { ...centeredNow(id, over), ...over, opacity: 1 });
+    setValuesNow(id, { ...centeredNow(id, over), ...over });
   };
 
   return (
-    <Section id="transform" title="transform">
-      <AnimField
-        id={id}
-        prop="x"
-        label="pos x"
-        title={hasPivot ? 'x of the pivot from the canvas center (px)' : 'x offset from the canvas center (px)'}
-        feel="x"
-      />
-      <AnimField
-        id={id}
-        prop="y"
-        label="pos y"
-        title={hasPivot ? 'y of the pivot from the canvas center (px)' : 'y offset from the canvas center (px)'}
-        feel="y"
-      />
-      <AnimField id={id} prop="scale" label="scale" title="scale (%)" feel="scale" />
-      <AnimField id={id} prop="scaleX" label="scale x" title="stretch the width only, on top of scale (%)" feel="scaleX" />
-      <AnimField id={id} prop="scaleY" label="scale y" title="stretch the height only, on top of scale (%)" feel="scaleY" />
-      <AnimField id={id} prop="rotation" label="rotation" title="rotation (degrees)" feel="rotation" />
-      <PivotRow id={id} />
-      <AnimField id={id} prop="opacity" label="opacity" title="opacity (%)" feel="opacity" />
-      <AlignButtons ids={ids} />
-      <div className="props-buttons">
+    <Section id="transform" title="transform" onReset={reset}>
+      <PositionFields clip={clip} separate={expanded} />
+      <AnimField id={id} prop="scale" label="scale" title="scale (%)" feel="scale" slider={[1, 200]} />
+      {expanded ? (
+        <>
+          <AnimField id={id} prop="scaleX" label="scale x" title="stretch the width only, on top of scale (%)" feel="scaleX" />
+          <AnimField id={id} prop="scaleY" label="scale y" title="stretch the height only, on top of scale (%)" feel="scaleY" />
+        </>
+      ) : null}
+      <AnimField id={id} prop="rotation" label="rotation" title="rotation (degrees)" feel="rotation" precision={0} slider={[-180, 180]} />
+      <PivotRow id={id} expanded={expanded} />
+      {expanded ? <AlignButtons ids={ids} /> : null}
+      <div className="props-buttons props-shortcuts">
         <button type="button" className="btn btn-sm" title="center on the canvas" onClick={() => setValuesNow(id, centeredNow(id, {}))}>
-          <Crosshair size={14} />
           center
         </button>
         <button type="button" className="btn btn-sm" title="scale 100%, no stretch, centered" onClick={fit}>
-          <Minimize size={14} />
           fit
         </button>
         <button type="button" className="btn btn-sm" title="scale to cover the whole canvas (a stretch stays)" onClick={fill}>
-          <Maximize size={14} />
           fill
         </button>
-        <button type="button" className="btn btn-sm" title="reset the transform" onClick={reset}>
-          <RotateCcw size={14} />
-          reset
+        <button type="button" className="btn btn-sm" title="separate axes, stretch, pivot spots and alignment"
+          aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? 'less' : 'more'}
         </button>
       </div>
     </Section>
@@ -263,7 +296,7 @@ const SPEED_PRESETS = [0.5, 1, 1.5, 2];
 
 const SpeedSection = memo(function SpeedSection({ id, speed }: { id: string; speed: number }) {
   return (
-    <Section id="speed" title="speed">
+    <Section id="speed" title="speed" defaultOpen={false} summary={`${Number.isInteger(speed) ? speed.toFixed(1) : +speed.toFixed(2)}x`}>
       <Row label="speed" title="playback speed">
         <FeelField
           feel="speed"
@@ -314,7 +347,7 @@ const FadeSection = memo(function FadeSection({
   hint?: string;
 }) {
   return (
-    <Section id="fades" title="fades">
+    <Section id="fades" title="fades" defaultOpen={fadeIn > 0 || fadeOut > 0}>
       <Row label="fade" title="fade in and fade out in seconds">
         <Pair>
           <FeelField
@@ -437,19 +470,20 @@ const TextSection = memo(function TextSection({ id, text, fontFamily, fontSize, 
           >
             <SquareDashed size={14} />
           </button>
-          <span className="props-seg-gap" />
-          {ALIGNS.map(({ value, title, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              className={`icon-btn${align === value ? ' is-active' : ''}`}
-              title={title}
-              aria-pressed={align === value}
-              onClick={() => actions().updateClip(id, { align: value })}
-            >
-              <Icon size={14} />
-            </button>
-          ))}
+            <div className="props-text-align">
+              {ALIGNS.map(({ value, title, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`icon-btn${align === value ? ' is-active' : ''}`}
+                  title={title}
+                  aria-pressed={align === value}
+                  onClick={() => actions().updateClip(id, { align: value })}
+                >
+                  <Icon size={14} />
+                </button>
+              ))}
+            </div>
         </div>
       </Row>
       <Row label="color" title="text color">
@@ -481,9 +515,7 @@ function defaultThickness(stored: VisualClip): number {
   return thicknessAtRest(clip.shape, getClipBox(p, clip), clip.transform);
 }
 
-function typeLabel(clip: Clip): string {
-  return clip.type;
-}
+const CLIP_ICONS = { video: Film, image: Image, audio: Music2, text: Type, shape: Shapes, camera: Camera, effect: Sparkles };
 
 export function ClipInspector({ id }: { id: string }) {
   const clip = useClip(id);
@@ -526,6 +558,22 @@ export function ClipInspector({ id }: { id: string }) {
   const tabs = tabsFor(have);
   const tab = resolveTab(wanted, tabs);
   const show = (id: SectionId) => have.includes(id) && onTab(tab, id);
+  const ClipIcon = CLIP_ICONS[clip.type];
+  const visualBasic = tab === 'basic' && isVisualClip(clip);
+  const details = show('clip') ? (
+    <ClipSection
+      id={clip.id}
+      trackId={clip.trackId}
+      name={clip.name}
+      start={clip.start}
+      duration={clip.duration}
+      srcIn={timed ? clip.trimStart : null}
+      srcOut={timed ? clip.trimStart + clip.duration * clip.speed : null}
+      fps={fps}
+      mediaId={clip.type === 'video' || clip.type === 'image' || clip.type === 'audio' ? clip.assetId : null}
+      mediaKind={clip.type === 'video' || clip.type === 'image' || clip.type === 'audio' ? clip.type : null}
+    />
+  ) : null;
   const pick = (next: InspectorTab) => {
     rememberTab(next);
     setWanted(next);
@@ -534,11 +582,11 @@ export function ClipInspector({ id }: { id: string }) {
 
   return (
     <section className="panel props-panel">
-      <div className="panel-header">
-        <span className="panel-title" title={clip.name}>
-          {clip.name || typeLabel(clip)}
+      <div className="panel-header props-clip-head">
+        <ClipIcon size={16} aria-label={clip.type} />
+        <span className="panel-title" title={`${clip.name} (${clip.type})`}>
+          {clip.name || clip.type}
         </span>
-        <span className="props-tag">{typeLabel(clip)}</span>
         <button
           type="button"
           className="btn btn-sm btn-ghost"
@@ -558,7 +606,7 @@ export function ClipInspector({ id }: { id: string }) {
           onClick={(e) => openClipMenuAt(e.currentTarget, clip.id)}
           {...tip('clip menu', { does: 'the right click menu of this clip', keys: 'clip-menu' })}
         >
-          <Ellipsis size={14} />
+          <Ellipsis size={16} />
         </button>
       </div>
       <InspectorTabs tabs={tabs} active={tab} onPick={pick} />
@@ -567,20 +615,7 @@ export function ClipInspector({ id }: { id: string }) {
         <InspectedClip.Provider value={clip}>
         {isVisualClip(clip) ? <OnSidesNote id={clip.id} /> : null}
         {isVisualClip(clip) ? <MatteSourceNote id={clip.id} /> : null}
-        {show('clip') ? (
-        <ClipSection
-          id={clip.id}
-          trackId={clip.trackId}
-          name={clip.name}
-          start={clip.start}
-          duration={clip.duration}
-          srcIn={timed ? clip.trimStart : null}
-          srcOut={timed ? clip.trimStart + clip.duration * clip.speed : null}
-          fps={fps}
-          mediaId={clip.type === 'video' || clip.type === 'image' || clip.type === 'audio' ? clip.assetId : null}
-          mediaKind={clip.type === 'video' || clip.type === 'image' || clip.type === 'audio' ? clip.type : null}
-        />
-        ) : null}
+        {!visualBasic ? details : null}
         {show('animation') ? <AnimationSection id={clip.id} keyframes={clip.keyframes} start={clip.start} duration={clip.duration} /> : null}
         {show('beat-sync') ? <BeatSyncSection id={clip.id} has={hasKeys(clip)} /> : null}
         {show('effect') && clip.type === 'effect' ? <EffectSection id={clip.id} name={clip.name} effect={clip.effect} params={clip.params} target={clip.target} /> : null}
@@ -606,8 +641,11 @@ export function ClipInspector({ id }: { id: string }) {
         {show('text-style') && clip.type === 'text' ? <TextStyleSection clip={clip} /> : null}
         {show('text-anim') && clip.type === 'text' ? <TextAnimSection clip={clip} /> : null}
         {show('shape') && clip.type === 'shape' ? <ShapeSection clip={clip} /> : null}
-        {show('transform') ? (
-          <TransformSection id={clip.id} />
+        {show('transform') && isVisualClip(clip) ? (
+          <>
+            <TransformSection clip={clip} />
+            <CompositingSection clip={clip} />
+          </>
         ) : null}
         {show('threed') && isVisualClip(clip) ? (
           <ThreeDSection
@@ -624,7 +662,7 @@ export function ClipInspector({ id }: { id: string }) {
         {show('bend') && isVisualClip(clip) ? <BendSection clip={clip} /> : null}
         {show('path') && isVisualClip(clip) ? <PathSection id={clip.id} /> : null}
         {show('repeat') && isVisualClip(clip) ? <RepeatSection id={clip.id} /> : null}
-        {show('attach') ? <LinksSection clip={clip} /> : null}
+        {show('attach') && !visualBasic ? <LinksSection clip={clip} /> : null}
         {show('look') && isVisualClip(clip) ? <LookSection clip={clip} /> : null}
         {show('color') && isVisualClip(clip) ? <ColorSection clip={clip} /> : null}
         {show('grade') && canGrade(clip) ? <GradeSection clip={clip as VisualClip | EffectClip} /> : null}
@@ -637,11 +675,14 @@ export function ClipInspector({ id }: { id: string }) {
         {show('crossfade') && (clip.type === 'video' || clip.type === 'audio') && !apart ? <CrossfadeSection id={clip.id} /> : null}
         {show('tempo') && (clip.type === 'video' || clip.type === 'audio') && !apart ? <TempoSection id={clip.id} bpm={clip.bpm} beatOffset={clip.beatOffset} speed={clip.speed} /> : null}
         {show('speed') && (clip.type === 'video' || clip.type === 'audio') ? <SpeedSection id={clip.id} speed={clip.speed} /> : null}
+        {visualBasic && clip.type !== 'text' ? <CropSection clip={clip} /> : null}
         {show('fades') ? (
           <FadeSection id={clip.id} fadeIn={clip.fadeIn} fadeOut={clip.fadeOut} duration={clip.duration} sound={(clip.type === 'audio' || (clip.type === 'video' && hasAudio)) && !apart}
             hint={clip.type === 'effect' ? 'fades ramp the effect strength in and out' : undefined}
           />
         ) : null}
+        {visualBasic ? details : null}
+        {visualBasic && show('attach') ? <LinksSection clip={clip} /> : null}
         </InspectedClip.Provider>
         </FeelContext.Provider>
       </div>

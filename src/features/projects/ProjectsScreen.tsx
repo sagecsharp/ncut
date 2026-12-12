@@ -1,3 +1,4 @@
+import { Brand } from '../../components/ui/Brand';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ChevronRight, Copy, Download, FolderInput, FolderOpen, FolderPlus, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
@@ -61,17 +62,6 @@ function relativeTime(then: number, now: number): string {
   const mo = Math.round(d / 30);
   if (mo < 12) return `${mo} mo ago`;
   return `${Math.round(mo / 12)} y ago`;
-}
-
-function BrandMark() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="6" fill="var(--surface-3)" />
-      <rect x="5" y="8" width="14" height="6" rx="1.5" fill="var(--accent)" />
-      <rect x="11" y="18" width="16" height="6" rx="1.5" fill="var(--text-faint)" />
-      <rect x="20.5" y="5" width="2" height="22" fill="var(--playhead)" />
-    </svg>
-  );
 }
 
 interface CardProps {
@@ -568,8 +558,7 @@ export function ProjectsScreen() {
     <div className="projects">
       <header className="projects-top">
         <div className="projects-brand">
-          <BrandMark />
-          <span className="projects-name">ncut</span>
+          <Brand />
         </div>
         <p className="projects-tagline">local-only video editor. no accounts, no watermark.</p>
         <button className="icon-btn" onClick={() => setSettingsOpen(true)} title="settings (ctrl+,)" aria-label="settings">

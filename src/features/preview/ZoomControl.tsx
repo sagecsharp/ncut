@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Shrink } from 'lucide-react';
+import { ChevronDown, Shrink } from 'lucide-react';
 import { useFloatingMenu } from '../timeline/menuBehavior';
 import { tip } from '../shell/tip';
 import { usePreviewView, zoomTo } from './previewView';
@@ -49,7 +49,7 @@ export function ZoomControl() {
   return (
     <>
       <button
-        className={`icon-btn${fitted ? ' is-active' : ''}`}
+        className={`icon-btn preview-fit${fitted ? ' is-active' : ''}`}
         {...tip('fit to panel', { does: 'the whole canvas fits the panel' })}
         aria-label="fit to panel"
         aria-pressed={fitted}
@@ -72,7 +72,8 @@ export function ZoomControl() {
           zoomTo('fit');
         }}
       >
-        {percentLabel(scale)}
+        {fitted ? 'fit' : percentLabel(scale)}
+        <ChevronDown size={13} />
       </button>
       {menu && <ZoomMenu x={menu.x} y={menu.y} onClose={close} />}
     </>

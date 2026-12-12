@@ -1,33 +1,52 @@
 .shell-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(40%, 460px)) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
   flex-shrink: 0;
   height: var(--header-h);
-  padding: 0 var(--space-2);
-  background: var(--surface-3);
-  border-bottom: 1px solid var(--border);
+  padding: 0 var(--pane-gutter);
+  margin: 0 calc(-1 * var(--pane-gap)) var(--pane-gap);
+  background: var(--surface-1);
 }
 .shell-header-left,
+.shell-project,
 .shell-header-right {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 5px;
   min-width: 0;
 }
-.shell-header-left {
-  flex: 1;
+.shell-header-right {
+  justify-content: flex-end;
 }
-.shell-mark {
-  padding: 0 var(--space-1);
-  color: var(--accent);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+.shell-project {
+  justify-content: center;
+  gap: 1px;
+}
+.shell-header .icon-btn {
+  flex: none;
+}
+.shell-brand {
+  display: flex;
+  padding: 3px;
+  margin-right: 4px;
+  border-radius: var(--radius);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.shell-brand:hover {
+  background: var(--surface-3);
+}
+.shell-export {
+  height: calc(var(--control-h) + 3px);
+  min-width: 90px;
 }
 .shell-name {
   min-width: 0;
   max-width: 320px;
+  font-size: calc(var(--font-size) + 1px);
+  font-weight: 570;
   height: var(--control-h);
   padding: 0 var(--space-2);
   overflow: hidden;
@@ -47,18 +66,32 @@
   max-width: 100%;
 }
 .shell-saved {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
   color: var(--text-faint);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 .shell-saved.is-error {
   color: var(--danger);
 }
 .shell-sep {
+  flex: none;
   width: 1px;
   height: 16px;
-  margin: 0 var(--space-1);
+  margin: 0 var(--space-2);
   background: var(--border-soft);
+}
+
+@media (max-width: 820px) {
+  .shell-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .shell-project .shell-sep,
+  .shell-saved {
+    display: none;
+  }
 }
 
 /* settings dialog */

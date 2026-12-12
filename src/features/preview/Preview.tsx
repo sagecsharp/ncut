@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowUpRight, Camera, Columns2, Focus, Grid3x3, ImageDown, PictureInPicture2, Scan } from 'lucide-react';
+import { ArrowUpRight, Camera, Columns2, Focus, Grid3x3, PictureInPicture2, Scan } from 'lucide-react';
 import { DND_MIME, getDragPayload, isNcutDrag } from '../../lib/dnd';
 import type { DragPayload } from '../../lib/dnd';
 import { useEditor } from '../../store/editorStore';
@@ -475,8 +475,24 @@ export function Preview() {
 
   return (
     <div className="panel preview">
-      <div className="panel-header">
-        <span className="panel-title">preview</span>
+      <div className="panel-header preview-header">
+        <div className="preview-seg preview-modes" role="group" aria-label="preview mode">
+          {(['output', 'scene', 'source'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`preview-seg-btn${mode === m ? ' is-active' : ''}`}
+              aria-pressed={mode === m}
+              {...(m === 'source'
+                ? tip(m, { does: 'the media you clicked, with its own playhead, in and out', keys: 'toggle-source' })
+                : tip(m, { does: m === 'output' ? 'what gets exported' : 'the 3d world from a free camera', keys: 'toggle-scene' }))}
+              onClick={() => (m === 'source' ? useUi.getState().activateSource() : setMode(m))}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        <div className="preview-spacer" />
         {mode === 'scene' && (
           <>
             <button className="icon-btn" {...tip('reset view', { does: 'the scene camera goes back to where it started' })} aria-label="reset view" onClick={() => useSceneCamera.getState().reset()}>
@@ -521,10 +537,9 @@ export function Preview() {
             aria-pressed={guidesOn}
             onClick={toggleGuides}
           >
-            <Grid3x3 size={14} />
+            <Grid3x3 size={15} />
           </button>
         )}
-        {programMode === 'output' && panes.main && <ZoomControl />}
         {panes.main && (
           <button
             className="icon-btn"
@@ -533,9 +548,10 @@ export function Preview() {
             disabled={empty}
             onClick={saveFrame}
           >
-            <ImageDown size={14} />
+            <Camera size={16} />
           </button>
         )}
+        {programMode === 'output' && panes.main && <ZoomControl />}
         {panes.main && (
           <select
             className="select input-sm preview-quality"
@@ -558,24 +574,8 @@ export function Preview() {
           aria-pressed={sideBySide}
           onClick={toggleSideBySide}
         >
-          <Columns2 size={14} />
+          <Columns2 size={16} />
         </button>
-        <div className="preview-seg" role="group" aria-label="preview mode">
-          {(['output', 'scene', 'source'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={`preview-seg-btn${mode === m ? ' is-active' : ''}`}
-              aria-pressed={mode === m}
-              {...(m === 'source'
-                ? tip(m, { does: 'the media you clicked, with its own playhead, in and out', keys: 'toggle-source' })
-                : tip(m, { does: m === 'output' ? 'what gets exported' : 'the 3d world from a free camera', keys: 'toggle-scene' }))}
-              onClick={() => (m === 'source' ? useUi.getState().activateSource() : setMode(m))}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
       </div>
       <div ref={bodyRef} className="preview-body">
         <div ref={viewsRef} className={`preview-views${panes.split ? ' is-split' : ''}`}>

@@ -1,37 +1,47 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  AudioLines,
   Brackets,
   Camera,
-  Diamond,
+  ChevronDown,
   CopyPlus,
+  Diamond,
+  Ellipsis,
   Flag,
+  Link2,
   ListEnd,
   Magnet,
+  MousePointer2,
   Music,
   PanelLeftClose,
   PanelRightClose,
   Plus,
-  Redo2,
   Scan,
   Scissors,
   Snowflake,
   Trash2,
-  Undo2,
   UnfoldHorizontal,
   Video,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { formatDuration, formatTimecode } from '../../lib/time';
-import { projectDuration } from '../../lib/timelineOps';
-import { MAX_ZOOM, MIN_ZOOM, useCanRedo, useCanUndo, useEditor } from '../../store/editorStore';
+import { hasSound } from '../../lib/audioCross';
+import { showBpm, timelineBpm } from '../../lib/tempo';
+import { formatTimecode } from '../../lib/time';
+import { isTimedClip } from '../../types';
+import type { TimedClip } from '../../types';
+import { MAX_ZOOM, MIN_ZOOM, useEditor } from '../../store/editorStore';
 import { usePlayback } from '../../store/playback';
 import { useUi } from '../../store/ui';
+import { MenuKeys } from '../shell/MenuKeys';
 import { REASON_TEXT } from '../shell/reasons';
 import { tip } from '../shell/tip';
 import { freezeAtPlayhead, trimToPlayhead } from './actions';
 import { toggleKeyPanel } from './keyLaneActions';
 import { useKeyPanel } from './keyPanelState';
+import { useFloatingMenu } from './menuBehavior';
+import { toggleSoundNow } from './soundActions';
 import { toggleTrimMode } from './trimActions';
 import { TrackSizeButtons } from './TrackSizeButtons';
 
@@ -52,9 +62,139 @@ function sliderToZoom(v: number): number {
   return MIN_ZOOM * Math.exp((v / SLIDER_STEPS) * LOG_RANGE);
 }
 
+interface ToolMenu {
+  type: 'tempo' | 'edit';
+  trigger: HTMLElement;
+  x: number;
+  y: number;
+}
+
+/** use the inspector's own tempo controls so detection, tapping and manual edits always agree */
+function TempoItems() {
+  const project = useEditor((s) => s.project);
+  if (!project) return null;
+  const sounds = project.clips.filter((c): c is TimedClip => isTimedClip(c) && hasSound(project, c));
+  const locked = new Set(project.tracks.filter((t) => t.locked).map((t) => t.id));
+  return (
+    <>
+      <div className="menu-hint">edit clip tempo</div>
+      {sounds.sort((a, b) => a.start - b.start).map((c) => {
+        const bpm = timelineBpm(c);
+        return (
+          <button
+            key={c.id}
+            className="menu-item"
+            role="menuitem"
+            disabled={locked.has(c.trackId)}
+            onClick={() => {
+              useEditor.getState().select([c.id]);
+              useUi.getState().showProjectPanel(false);
+              useUi.getState().revealSection('tempo');
+            }}
+          >
+            <span className="mono">{formatTimecode(c.start, project.fps)}</span>
+            <span className="timeline-clip-name">{c.name}</span>
+            <span className="menu-hint">{locked.has(c.trackId) ? 'locked' : bpm === null ? 'set bpm' : showBpm(bpm) + ' bpm'}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+function ToolsPopup({ menu, close }: { menu: ToolMenu; close(): void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pos = useFloatingMenu(ref, menu.x, menu.y, close, { focusFirst: true, trigger: menu.trigger });
+  const hasSelection = useEditor((s) => s.selection.length > 0);
+  const hasClips = useEditor((s) => !!s.project?.clips.length);
+  const ed = () => useEditor.getState();
+  return createPortal(
+    <div
+      ref={ref}
+      className="menu timeline-menu timeline-tools-popup"
+      role="menu"
+      style={{ left: pos.x, top: pos.y }}
+      onClick={(e) => { if ((e.target as Element).closest('button')) close(); }}
+    >
+      {menu.type === 'tempo' ? <TempoItems /> : (
+        <>
+          <button
+            className="menu-item" role="menuitem"
+            onClick={() => trimToPlayhead('start')}
+            disabled={!hasClips}
+            aria-label="trim start"
+            {...tip('trim start', {
+              does: 'the selected clips start at the playhead. nothing selected: the clips under it',
+              keys: 'trim-start',
+              off: hasClips ? null : REASON_TEXT.addClip,
+              why: 'trim-start',
+            })}
+          >
+            <PanelLeftClose size={16} />
+            trim start
+            <MenuKeys id="trim-start" />
+          </button>
+          <button
+            className="menu-item" role="menuitem"
+            onClick={() => trimToPlayhead('end')}
+            disabled={!hasClips}
+            aria-label="trim end"
+            {...tip('trim end', {
+              does: 'the selected clips end at the playhead. nothing selected: the clips under it',
+              keys: 'trim-end',
+              off: hasClips ? null : REASON_TEXT.addClip,
+              why: 'trim-end',
+            })}
+          >
+            <PanelRightClose size={16} />
+            trim end
+            <MenuKeys id="trim-end" />
+          </button>
+          <button
+            className="menu-item" role="menuitem"
+            onClick={() => ed().deleteClips(ed().selection, { ripple: true })}
+            disabled={!hasSelection}
+            aria-label="ripple delete"
+            {...tip('ripple delete', { does: 'delete the selected clips and close the gap', keys: 'ripple-delete', off: hasSelection ? null : REASON_TEXT.selectClip })}
+          >
+            <ListEnd size={16} />
+            ripple delete
+            <MenuKeys id="ripple-delete" />
+          </button>
+          <button
+            className="menu-item" role="menuitem"
+            onClick={freezeAtPlayhead}
+            disabled={!hasClips}
+            aria-label="freeze frame"
+            {...tip('freeze frame', {
+              does: 'the frame at the playhead becomes a still',
+              keys: 'freeze-frame',
+              off: hasClips ? null : REASON_TEXT.addClip,
+              why: 'freeze-frame',
+            })}
+          >
+            <Snowflake size={16} />
+            freeze frame
+            <MenuKeys id="freeze-frame" />
+          </button>
+          <button
+            className="menu-item" role="menuitem"
+            onClick={() => ed().addCamera({ start: usePlayback.getState().time })}
+            aria-label="add 3d camera"
+            {...tip('add 3d camera', { does: 'a camera clip at the playhead. 3d clips are seen through it', keys: 'add-camera' })}
+          >
+            <Camera size={16} />
+            add 3d camera
+            <MenuKeys id="add-camera" />
+          </button>
+        </>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
 export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
-  const canUndo = useCanUndo();
-  const canRedo = useCanRedo();
   const selectedCount = useEditor((s) => s.selection.length);
   const hasSelection = selectedCount > 0;
   const hasClips = useEditor((s) => (s.project?.clips.length ?? 0) > 0);
@@ -62,45 +202,52 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
   const trimMode = useUi((s) => s.trimMode);
   const keyPanelOpen = useKeyPanel((s) => s.open);
   const zoom = useEditor((s) => s.zoom);
-  const fps = useEditor((s) => s.project?.fps ?? 30);
-  const duration = useEditor((s) => (s.project ? projectDuration(s.project) : 0));
-  const tcRef = useRef<HTMLSpanElement>(null);
-
-  // timecode text is written straight to the dom, never through react state
-  useEffect(() => {
-    const el = tcRef.current;
-    if (!el) return;
-    const update = () => {
-      const text = formatTimecode(usePlayback.getState().time, fps);
-      if (el.textContent !== text) el.textContent = text;
-    };
-    update();
-    return usePlayback.subscribe(update);
-  }, [fps]);
-
+  const [menu, setMenu] = useState<ToolMenu | null>(null);
+  const close = useCallback(() => setMenu(null), []);
+  const open = (el: HTMLElement, type: ToolMenu['type']) => {
+    const box = el.getBoundingClientRect();
+    setMenu(menu?.type === type ? null : { type, trigger: el, x: box.left, y: box.bottom + 4 });
+  };
+  // the selected sound takes priority. otherwise show a tempo already set on the timeline.
+  const tempo = useEditor(({ project, selection }) => {
+    if (!project) return null;
+    const selected = project.clips.find((c) => c.id === selection[0]);
+    if (selected && isTimedClip(selected) && hasSound(project, selected)) return timelineBpm(selected) ?? 0;
+    let fallback: number | null = null;
+    for (const c of project.clips) {
+      if (!isTimedClip(c) || !hasSound(project, c)) continue;
+      const bpm = timelineBpm(c);
+      if (bpm !== null) return bpm;
+      fallback = 0;
+    }
+    return fallback;
+  });
   const ed = () => useEditor.getState();
 
   return (
     <div className="panel-header timeline-toolbar">
       <button
-        className="icon-btn"
-        onClick={() => ed().undo()}
-        disabled={!canUndo}
-        aria-label="undo"
-        {...tip('undo', { keys: 'undo', off: canUndo ? null : REASON_TEXT.noUndo })}
+        className="icon-btn timeline-select-tool"
+        onClick={() => useUi.getState().setTrimMode(false)}
+        aria-label="selection tool"
+        aria-pressed={!trimMode}
+        {...tip('selection tool', { does: 'select and move clips, or drag their ends to trim', on: !trimMode })}
       >
-        <Undo2 size={16} />
+        <MousePointer2 size={16} fill="currentColor" />
       </button>
       <button
-        className="icon-btn"
-        onClick={() => ed().redo()}
-        disabled={!canRedo}
-        aria-label="redo"
-        {...tip('redo', { keys: 'redo', off: canRedo ? null : REASON_TEXT.noRedo })}
+        className={`icon-btn${trimMode ? ' is-active' : ''}`}
+        onClick={() => toggleTrimMode()}
+        aria-label="trim mode"
+        aria-pressed={trimMode}
+        {...tip('trim mode', {
+          does: 'edges ripple trim, where two clips touch the edit moves, the middle of a clip slips (alt: slides), shift on an edge stretches',
+          keys: 'trim-mode',
+          on: trimMode,
+        })}
       >
-        <Redo2 size={16} />
+        <Brackets size={16} />
       </button>
-      <span className="timeline-toolbar-sep" />
       <button
         className="icon-btn"
         onClick={() => ed().splitClips(usePlayback.getState().time)}
@@ -117,31 +264,12 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
       </button>
       <button
         className="icon-btn"
-        onClick={() => trimToPlayhead('start')}
-        disabled={!hasClips}
-        aria-label="trim start"
-        {...tip('trim start', {
-          does: 'the selected clips start at the playhead. nothing selected: the clips under it',
-          keys: 'trim-start',
-          off: hasClips ? null : REASON_TEXT.addClip,
-          why: 'trim-start',
-        })}
+        onClick={() => ed().duplicateClips(ed().selection)}
+        disabled={!hasSelection}
+        aria-label="duplicate"
+        {...tip('duplicate', { does: 'copies of the selected clips, right after them', keys: 'duplicate', off: hasSelection ? null : REASON_TEXT.selectClip })}
       >
-        <PanelLeftClose size={16} />
-      </button>
-      <button
-        className="icon-btn"
-        onClick={() => trimToPlayhead('end')}
-        disabled={!hasClips}
-        aria-label="trim end"
-        {...tip('trim end', {
-          does: 'the selected clips end at the playhead. nothing selected: the clips under it',
-          keys: 'trim-end',
-          off: hasClips ? null : REASON_TEXT.addClip,
-          why: 'trim-end',
-        })}
-      >
-        <PanelRightClose size={16} />
+        <CopyPlus size={16} />
       </button>
       <button
         className="icon-btn"
@@ -154,35 +282,13 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
       </button>
       <button
         className="icon-btn"
-        onClick={() => ed().deleteClips(ed().selection, { ripple: true })}
-        disabled={!hasSelection}
-        aria-label="ripple delete"
-        {...tip('ripple delete', { does: 'delete the selected clips and close the gap', keys: 'ripple-delete', off: hasSelection ? null : REASON_TEXT.selectClip })}
+        aria-label="more clip tools"
+        aria-haspopup="menu"
+        aria-expanded={menu?.type === 'edit'}
+        {...tip('more clip tools', { does: 'trim to the playhead, ripple delete, freeze a frame or add a camera' })}
+        onClick={(e) => open(e.currentTarget, 'edit')}
       >
-        <ListEnd size={16} />
-      </button>
-      <button
-        className="icon-btn"
-        onClick={() => ed().duplicateClips(ed().selection)}
-        disabled={!hasSelection}
-        aria-label="duplicate"
-        {...tip('duplicate', { does: 'copies of the selected clips, right after them', keys: 'duplicate', off: hasSelection ? null : REASON_TEXT.selectClip })}
-      >
-        <CopyPlus size={16} />
-      </button>
-      <button
-        className="icon-btn"
-        onClick={freezeAtPlayhead}
-        disabled={!hasClips}
-        aria-label="freeze frame"
-        {...tip('freeze frame', {
-          does: 'the frame at the playhead becomes a still',
-          keys: 'freeze-frame',
-          off: hasClips ? null : REASON_TEXT.addClip,
-          why: 'freeze-frame',
-        })}
-      >
-        <Snowflake size={16} />
+        <Ellipsis size={17} />
       </button>
       <span className="timeline-toolbar-sep" />
       <button
@@ -199,17 +305,21 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
         <Magnet size={16} />
       </button>
       <button
-        className={`icon-btn${trimMode ? ' is-active' : ''}`}
-        onClick={() => toggleTrimMode()}
-        aria-label="trim mode"
-        aria-pressed={trimMode}
-        {...tip('trim mode', {
-          does: 'edges ripple trim, where two clips touch the edit moves, the middle of a clip slips (alt: slides), shift on an edge stretches',
-          keys: 'trim-mode',
-          on: trimMode,
-        })}
+        className="icon-btn"
+        aria-label="separate or join sound"
+        disabled={!hasSelection}
+        onClick={() => toggleSoundNow(ed().selection)}
+        {...tip('separate or join sound', { keys: 'separate-sound', why: 'separate-sound', off: hasSelection ? null : REASON_TEXT.selectClip })}
       >
-        <Brackets size={16} />
+        <Link2 size={16} />
+      </button>
+      <button
+        className="icon-btn"
+        onClick={() => ed().addMarker(usePlayback.getState().time)}
+        aria-label="add marker"
+        {...tip('add marker', { does: 'a marker at the playhead', keys: 'marker-add' })}
+      >
+        <Flag size={16} />
       </button>
       <button
         className={'icon-btn' + (keyPanelOpen ? ' is-active' : '')}
@@ -223,15 +333,6 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
         })}
       >
         <Diamond size={16} />
-      </button>
-      <span className="timeline-toolbar-sep" />
-      <button
-        className="icon-btn"
-        onClick={() => ed().addMarker(usePlayback.getState().time)}
-        aria-label="add marker"
-        {...tip('add marker', { does: 'a marker at the playhead', keys: 'marker-add' })}
-      >
-        <Flag size={16} />
       </button>
       <span className="timeline-toolbar-sep" />
       <button
@@ -252,26 +353,23 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
         <Plus size={11} />
         <Music size={15} />
       </button>
-      <span className="timeline-toolbar-sep" />
+      <span className="spacer" />
+      {selectedCount > 1 && <span className="timeline-selection">{selectedCount} selected</span>}
       <button
-        className="icon-btn"
-        onClick={() => ed().addCamera({ start: usePlayback.getState().time })}
-        aria-label="add 3d camera"
-        {...tip('add 3d camera', { does: 'a camera clip at the playhead. 3d clips are seen through it', keys: 'add-camera' })}
+        className="icon-btn timeline-bpm"
+        aria-label="clip tempo"
+        disabled={tempo === null}
+        aria-haspopup="menu"
+        aria-expanded={menu?.type === 'tempo'}
+        onClick={(e) => open(e.currentTarget, 'tempo')}
+        {...tip('clip tempo', { does: 'pick a sound to detect, tap or type its tempo', off: tempo === null ? 'add a clip with sound' : null })}
       >
-        <Camera size={16} />
+        <AudioLines size={16} />
+        <span>{tempo ? showBpm(tempo) + ' bpm' : 'bpm'}</span>
+        <ChevronDown size={13} />
       </button>
-
-      <span className="spacer" />
-
-      <span className="timeline-timecode mono" title="playhead position / project length">
-        <span ref={tcRef} className="timeline-timecode-now" />
-        <span className="timeline-timecode-total"> / {formatDuration(duration)}</span>
-        {hasSelection ? <span className="timeline-selection"> | {selectedCount} selected</span> : null}
-      </span>
-
-      <span className="spacer" />
-
+      <span className="timeline-toolbar-sep" />
+      {menu && <ToolsPopup menu={menu} close={close} />}
       <button
         className="icon-btn"
         onClick={() => onZoom(zoom / 1.4)}
@@ -302,6 +400,7 @@ export function TimelineToolbar({ onZoom, onFit, onFitSelection }: Props) {
       >
         <ZoomIn size={16} />
       </button>
+      <span className="timeline-toolbar-sep" />
       <button
         className="icon-btn"
         onClick={onFitSelection}

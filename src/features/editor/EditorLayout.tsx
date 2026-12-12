@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { FpsCounter } from '../../components/ui/FpsCounter';
+import { EditorStatus } from './EditorStatus';
 import { setTipReason } from '../../components/ui/tips';
 import { clamp } from '../../lib/time';
 import { useUi } from '../../store/ui';
@@ -30,34 +30,47 @@ interface Sizes {
 /** the five media tabs need about 280px */
 export const MIN_LEFT = 280;
 
-const DEFAULTS: Sizes = { left: 300, right: 300, bottom: 320 };
+// Only explicitly dragged edges are fixed. Untouched panes follow the window.
+function defaults(): Sizes {
+  const side = Math.round(window.innerWidth * 0.21);
+  return {
+    left: clamp(side, MIN_LEFT, 410),
+    right: clamp(side, 290, 390),
+    bottom: Math.round(clamp(window.innerHeight * 0.365, 245, 480)),
+  };
+}
 
 /**
  * single source of the panel limits. the state (and what is saved) holds the sizes the user asked
  * for; this is applied on top when drawing, so a window that was small for a moment does not
  * shrink the panels for good.
  */
-function clampSizes(s: Sizes): Sizes {
-  const fin = (v: number, d: number) => (Number.isFinite(v) ? v : d);
+function clampSizes(s: Partial<Sizes>): Sizes {
+  const base = defaults();
+  const w = window.innerWidth;
+  // Keep the viewer usable even when both sidebars were expanded on a larger screen.
+  const maxSide = Math.max(280, Math.min(w * 0.4, (w - 380) / 2));
   return {
-    left: clamp(fin(s.left, DEFAULTS.left), MIN_LEFT, Math.max(MIN_LEFT, window.innerWidth * 0.4)),
-    right: clamp(fin(s.right, DEFAULTS.right), 280, Math.max(280, window.innerWidth * 0.4)),
-    bottom: clamp(fin(s.bottom, DEFAULTS.bottom), 140, Math.max(140, window.innerHeight - 220)),
+    left: clamp(s.left ?? base.left, MIN_LEFT, maxSide),
+    right: clamp(s.right ?? base.right, 280, maxSide),
+    bottom: clamp(s.bottom ?? base.bottom, 140, Math.max(140, window.innerHeight - 280)),
   };
 }
 
-function loadSizes(): Sizes {
+function loadSizes(): Partial<Sizes> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Sizes>;
-      const pick = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
-      return { left: pick(saved.left, DEFAULTS.left), right: pick(saved.right, DEFAULTS.right), bottom: pick(saved.bottom, DEFAULTS.bottom) };
+      // Older versions wrote all three fixed defaults even when nothing had been moved.
+      if (saved.left === 300 && saved.right === 300 && saved.bottom === 320) return {};
+      const pick = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
+      return { left: pick(saved.left), right: pick(saved.right), bottom: pick(saved.bottom) };
     }
   } catch {
-    // ignore
+    // A missing or unreadable preference leaves the editor responsive.
   }
-  return DEFAULTS;
+  return {};
 }
 
 type Edge = keyof Sizes;
@@ -72,7 +85,7 @@ type Edge = keyof Sizes;
  * the three splitters are draggable and remembered in localStorage.
  */
 export function EditorLayout() {
-  const [sizes, setSizes] = useState<Sizes>(loadSizes);
+  const [sizes, setSizes] = useState<Partial<Sizes>>(loadSizes);
   // bumped when the window changes size, so the limits are applied again
   const [, setViewport] = useState(0);
   const shown = clampSizes(sizes);
@@ -107,7 +120,7 @@ export function EditorLayout() {
 
   // settings > reset layout: the saved sizes are already cleared, go back to the defaults
   useEffect(() => {
-    const onReset = () => setSizes(DEFAULTS);
+    const onReset = () => setSizes({});
     window.addEventListener(LAYOUT_RESET_EVENT, onReset);
     return () => window.removeEventListener(LAYOUT_RESET_EVENT, onReset);
   }, []);
@@ -127,7 +140,7 @@ export function EditorLayout() {
     const pos = d.edge === 'bottom' ? e.clientY : e.clientX;
     const delta = pos - d.startPos;
     const raw = d.edge === 'left' ? d.startSize + delta : d.startSize - delta;
-    const next = clampSizes({ ...DEFAULTS, [d.edge]: raw })[d.edge];
+    const next = clampSizes({ [d.edge]: raw })[d.edge];
     setSizes((s) => ({ ...s, [d.edge]: next }));
   }, []);
 
@@ -143,7 +156,7 @@ export function EditorLayout() {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      onDoubleClick={() => setSizes((s) => ({ ...s, [edge]: DEFAULTS[edge] }))}
+      onDoubleClick={() => setSizes((s) => ({ ...s, [edge]: undefined }))}
       role="separator"
       aria-orientation={edge === 'bottom' ? 'horizontal' : 'vertical'}
     />
@@ -170,7 +183,7 @@ export function EditorLayout() {
         <Timeline />
       </div>
 
-      <FpsCounter />
+      <EditorStatus />
       <Suspense fallback={null}>
         {dialog === 'export' ? <ExportDialog open onClose={closeDialog} /> : null}
         {dialog === 'settings' ? <ProjectSettingsDialog open onClose={closeDialog} /> : null}

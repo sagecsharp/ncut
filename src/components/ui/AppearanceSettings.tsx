@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
-import type { ThemeMode } from '../../lib/appearance';
-import { TINT_PRESETS, useAppearance } from '../../lib/appearance';
+import type { InterfaceFont, ThemeMode } from '../../lib/appearance';
+import { INTERFACE_FONTS, TINT_PRESETS, useAppearance } from '../../lib/appearance';
 import type { WallpaperFit } from '../../lib/wallpaper';
 import { WALLPAPER_ACCEPT, WALLPAPER_FITS, WALLPAPER_LIMITS, useWallpaper } from '../../lib/wallpaper';
 
@@ -10,6 +10,24 @@ const MODES: { id: ThemeMode; label: string; title: string; Icon: typeof Monitor
   { id: 'dark', label: 'black', title: 'always the black theme', Icon: Moon },
   { id: 'light', label: 'white', title: 'always the white theme', Icon: Sun },
 ];
+
+/** The editor footer and settings share a preference. Project text keeps its own fonts. */
+export function InterfaceFontPicker() {
+  const font = useAppearance((s) => s.font);
+  const set = useAppearance((s) => s.setAppearance);
+  return (
+    <label className="interface-font">
+      <span className="field-label">interface font</span>
+      <select
+        className="select"
+        value={font}
+        onChange={(e) => set({ font: e.target.value as InterfaceFont })}
+      >
+        {INTERFACE_FONTS.map((name) => <option key={name}>{name}</option>)}
+      </select>
+    </label>
+  );
+}
 
 /** theme (auto / black / white), tint and wallpaper controls. changes apply and save immediately. */
 export function AppearanceSettings() {
@@ -58,6 +76,7 @@ export function AppearanceSettings() {
         </div>
       </div>
 
+      <InterfaceFontPicker />
       <div className="field">
         <span className="field-label">tint</span>
         <div className="appearance-swatches">

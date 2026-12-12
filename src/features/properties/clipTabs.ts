@@ -4,7 +4,7 @@ import type { ClipType } from '../../types';
 export type InspectorTab = 'basic' | 'look' | 'animate' | 'sound' | 'all';
 
 export const INSPECTOR_TABS: { id: InspectorTab; label: string; title: string }[] = [
-  { id: 'basic', label: 'basic', title: 'name, timing, the main settings, transform, attach, speed, fades' },
+  { id: 'basic', label: 'basic', title: 'transform, compositing, speed, crop, fades, clip details and attach' },
   { id: 'look', label: 'look', title: 'style, color, grade, mask, matte, effects, 3d, bend' },
   { id: 'animate', label: 'animate', title: 'keyframes, motion, path, repeat, transition' },
   { id: 'sound', label: 'sound', title: 'volume, crossfades and tempo' },
