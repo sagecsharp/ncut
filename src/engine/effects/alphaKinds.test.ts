@@ -11,7 +11,7 @@ const MOVES = [
 const TEMPORAL = ['motion-blur', 'echo', 'frame-blend', 'strobe'];
 const EDGE_FINDERS = ['halftone', 'edges', 'thermal', 'neon-edges', 'emboss', 'sketch', 'oil-paint'];
 
-/** the 47 keep effects: no alpha, not temporal */
+/** the keep effects: no alpha, not temporal */
 const keeps = () => EFFECTS.filter((d) => !d.alpha && !d.temporal);
 
 function stripComments(src: string): string {
@@ -94,6 +94,10 @@ const KEEP_HASHES: Record<string, string> = {
   mist: 'cc421d2f',
   hearts: '64b2f911',
   spotlight: '03c55fb8',
+  'plasma-ring': '83a36070',
+  'data-tunnel': '256310f7',
+  helix: '1b64f2f1',
+  'spectrum-ring': '6f02ab1d',
   // the grade effect, with its chunk (engine/grade.ts GRADE_GLSL) as it ships
   grade: 'e3685703',
 };
@@ -115,9 +119,9 @@ describe('effect alpha kinds', () => {
       expect(def!.alpha, id).toBeUndefined();
     }
   });
-  it('every other effect keeps the outline (47)', () => {
-    expect(keeps()).toHaveLength(47);
-    expect(EFFECTS).toHaveLength(95);
+  it('every other effect keeps the outline (51)', () => {
+    expect(keeps()).toHaveLength(51);
+    expect(EFFECTS).toHaveLength(99);
   });
   it('keep effects read only the pixel they draw, except the edge finders', () => {
     for (const def of keeps()) {

@@ -7,7 +7,7 @@ import { usePlayback } from '../../store/playback';
 import type { Clip, Keyframes, LookAt, Shape3D } from '../../types';
 import { SHAPES_3D } from '../../types';
 import { AnimField } from './AnimField';
-import { setValuesNow } from './animEdit';
+import { resetWithKeys, setValuesNow } from './animEdit';
 import { tip } from '../shell/tip';
 import { FeelField, Row, SelectRow, Section, Switch, useSelectOpen } from './controls';
 import { wiggleFeel } from './fieldFeel';
@@ -237,7 +237,8 @@ interface ThreeDProps {
   lookAt: LookAt;
   lookTarget: string | null;
   shape: Shape3D;
-  shapeDepth: number | undefined;
+  /** null for anything other than an image plane. true when thickness is set or animated. */
+  imageExtrude: boolean | null;
   /** thickness used while shapeDepth is missing */
   defaultDepth: number;
   /** the clip has a stored lit value (0 included) or keys on lit */
@@ -256,7 +257,9 @@ function setLit(id: string, on: boolean): void {
   patchClip(id, { lit: null }, true);
 }
 
-export const ThreeDSection = memo(function ThreeDSection({ id, threeD, lookAt, lookTarget, shape, shapeDepth, defaultDepth, lit }: ThreeDProps) {
+const IMAGE_THICKNESS = 36;
+
+export const ThreeDSection = memo(function ThreeDSection({ id, threeD, lookAt, lookTarget, shape, imageExtrude, defaultDepth, lit }: ThreeDProps) {
   return (
     <Section id="threed" title="3d">
       <Row label="3d" title="place this clip in 3d space" wide>
@@ -285,10 +288,21 @@ export const ThreeDSection = memo(function ThreeDSection({ id, threeD, lookAt, l
             options={SHAPES}
             onChange={(v) => actions().updateClip(id, { shape: v as Shape3D })}
           />
-          {shape !== 'plane' && shape !== 'sphere' ? (
-            <AnimField wide id={id} prop="shapeDepth" label="thickness" title="thickness of the shape (px)" feel="shapeDepth" fallback={defaultDepth} />
+          {imageExtrude !== null ? (
+            <Row label="extrude" title="give the visible parts of the image thickness. turn off to flatten and clear thickness keys" wide>
+              <Switch
+                checked={imageExtrude}
+                title="extrude the image along its depth"
+                onChange={(on) => on
+                  ? actions().updateClip(id, { shapeDepth: IMAGE_THICKNESS })
+                  : resetWithKeys(id, ['shapeDepth'], { shapeDepth: null })}
+              />
+            </Row>
           ) : null}
-          {shape !== 'plane' ? (
+          {imageExtrude || (shape !== 'plane' && shape !== 'sphere') ? (
+            <AnimField wide id={id} prop="shapeDepth" label="thickness" title="thickness of the shape (px)" feel="shapeDepth" fallback={imageExtrude ? IMAGE_THICKNESS : defaultDepth} />
+          ) : null}
+          {imageExtrude || shape !== 'plane' ? (
             <AnimField wide id={id} prop="scaleZ" label="scale z" title="stretch the depth only, on top of scale (%)" feel="scaleZ" />
           ) : null}
           <Row label="lit" title="shade this clip with the light of the scene (project, light). it only darkens or tints: in a dark scene the clip gets darker" wide>

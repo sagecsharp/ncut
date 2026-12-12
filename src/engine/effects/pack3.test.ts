@@ -36,8 +36,10 @@ describe('overlay category', () => {
     expect(last).toEqual({ id: 'overlay', label: 'overlay' });
   });
 
-  it('holds exactly the overlay pack', () => {
-    expect(effectsInCategory('overlay').map((e) => e.id)).toEqual(OVERLAY_IDS);
+  it('puts the original overlay pack first and the animated overlays after it', () => {
+    expect(effectsInCategory('overlay').map((e) => e.id)).toEqual([
+      ...OVERLAY_IDS, 'plasma-ring', 'data-tunnel', 'helix', 'spectrum-ring',
+    ]);
   });
 
   it('comes after every other effect in the registry order, the grade effect stays last', () => {

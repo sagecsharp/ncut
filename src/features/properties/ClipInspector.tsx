@@ -654,7 +654,8 @@ export function ClipInspector({ id }: { id: string }) {
             lookAt={clip.lookAt ?? 'none'}
             lookTarget={clip.lookTarget ?? null}
             shape={clip.shape ?? 'plane'}
-            shapeDepth={clip.shapeDepth}
+            imageExtrude={clip.type === 'image' && (clip.shape ?? 'plane') === 'plane'
+              ? (clip.shapeDepth ?? 0) > 0 || isAnimated(clip, 'shapeDepth') : null}
             defaultDepth={clip.threeD && clip.shape && clip.shape !== 'plane' && clip.shape !== 'sphere' ? defaultThickness(clip) : 0}
             lit={clip.lit != null || isAnimated(clip, 'lit')}
           />

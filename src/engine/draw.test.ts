@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTextClip } from '../lib/factory';
+import { resolveClip } from '../lib/anim';
 import type { Crop, EffectClip, ImageClip, Project, ShapeClip, Track, VideoClip } from '../types';
 import { DEFAULT_TRANSFORM } from '../types';
 import { type Layer3D, MAX_MOTION_BLUR_SAMPLES, TEXTURE_MAX, resetClipErrors, textureSize, blendOp, extrudeFades, imagePixelSize, getClipBoxWorld, motionBlurTimes, pruneSamples, releaseRenderResources, setCanvasChannel, textureQuality, containSize, cropRect, getClipBox, hitTestBox, normalizeCrop, planeFor, radiusPx, renderFrame, visibleClipsAt, effectPassAt } from './draw';
@@ -653,6 +654,72 @@ describe('planeFor: 3d crop and radius', () => {
     expect(p.radius).toBe(135);
     const w = video('t', 0, 5, { threeD: true, shape: 'sphere', radius: 0.5 });
     expect(planeFor(project([w], tracks), layer(w), rig)!.radius).toBeUndefined();
+  });
+});
+
+describe('planeFor: image thickness', () => {
+  const tracks = [track('t', 'video')];
+  const rig = { eye: [960, 540, -1500] } as unknown as Parameters<typeof planeFor>[2];
+  const source = mkSource('logo', 1080, 1080);
+  const build = (c: ImageClip | VideoClip, time = 0, alpha = 1) => {
+    const sides: NonNullable<ReturnType<typeof planeFor>>[] = [];
+    const face = planeFor(project([c], tracks), { clip: resolveClip(c, time), source, alpha, time }, rig, 'default', sides)!;
+    return { face, sides };
+  };
+
+  it('only extrudes 3d image planes with a positive thickness', () => {
+    const c = image('t', 0, 5, { threeD: true });
+    expect(build(c).face.stack).toBeUndefined();
+    for (const shapeDepth of [undefined, 0, -3, NaN, Infinity]) expect(build({ ...c, shapeDepth }).sides).toHaveLength(0);
+    expect(build({ ...c, threeD: false, shapeDepth: 40 }).sides).toHaveLength(0);
+    expect(build({ ...c, shape: 'box', shapeDepth: 40 }).sides).toHaveLength(0);
+    expect(build(video('t', 0, 5, { threeD: true, shapeDepth: 40 })).sides).toHaveLength(0);
+    expect(build({ ...c, shapeDepth: 10000 }).sides).toHaveLength(48);
+  });
+
+  it('keeps the png, crop, round corners, shading and shared alpha on every slice, including the face', () => {
+    const c = image('t', 0, 5, { threeD: true, shapeDepth: 20, radius: 0.5, lit: 0.6, crop: { left: 0.5, top: 0, right: 0, bottom: 0 } });
+    const { face, sides } = build(c, 0, 0.4);
+    expect(sides).toHaveLength(10);
+    expect(face.model[14]).toBe(-10);
+    expect(sides[0]!.model[14]).toBe(10);
+    expect(face.image).toBe(source.image);
+    for (const p of [...sides, face]) {
+      expect(p.image).toBe(face.image);
+      expect(p.cacheKey).toBe(face.cacheKey);
+      expect(p.uv).toEqual([0.5, 0, 0.5, 1]);
+      expect(p.size).toEqual([540, 1080]);
+      expect(p.radius).toBe(135);
+      expect(p.lit).toBe(0.6);
+      expect(p.alpha).toBe(0.4);
+      expect(p.stack).toBe(11);
+    }
+    expect(build(c).sides[0]).toBe(sides[0]);
+    build({ ...c, shapeDepth: undefined });
+    expect(build(c).sides[0]).not.toBe(sides[0]);
+  });
+
+  it('animates depth and spin around the center with uniform scale and scaleZ', () => {
+    const c = image('t', 0, 5, {
+      threeD: true, transform: { ...DEFAULT_TRANSFORM, scale: 0.5, scaleZ: 3 },
+      keyframes: {
+        shapeDepth: [{ t: 0, v: 20, ease: 'linear' }, { t: 2, v: 60, ease: 'linear' }],
+        rotY: [{ t: 0, v: 0, ease: 'linear' }, { t: 2, v: 180, ease: 'linear' }],
+      },
+    });
+    expect(build(c).sides).toHaveLength(15);
+    const { face, sides } = build(c, 1);
+    expect(sides).toHaveLength(30);
+    expect(Math.abs(face.model[12]! - sides[0]!.model[12]!)).toBeCloseTo(60);
+    expect((face.model[12]! + sides[0]!.model[12]!) / 2).toBeCloseTo(960);
+    expect(build(c, 2).face.model[14]).toBeCloseTo(45);
+  });
+
+  it('centers a bent image along the normals of its curved surface', () => {
+    const { face, sides } = build(image('t', 0, 5, { threeD: true, shapeDepth: 20, bend: { angle: 45, along: 'width' } }));
+    expect(face.bend!.lift).toBe(-10);
+    expect(sides[0]!.bend!.lift).toBe(10);
+    expect(sides[9]!.bend!.lift).toBe(-8);
   });
 });
 

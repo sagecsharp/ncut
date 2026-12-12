@@ -18,6 +18,7 @@ import { lockedParam } from './effectBeatLogic';
 import { currentLabel } from './selectModel';
 import { Row, Section } from './controls';
 import { effectFeel } from './fieldFeel';
+import { SpectrumBakeRow } from './SpectrumBakeRow';
 
 const actions = () => useEditor.getState();
 
@@ -138,6 +139,7 @@ export const EffectSection = memo(function EffectSection({ id, name, effect, par
         </select>
       </Row>
       <div className="props-hint">{def.description}</div>
+      {effect === 'spectrum-ring' ? <SpectrumBakeRow key={id} id={id} /> : null}
       {effect === GRADE_EFFECT ? (
         <>
           <div className="props-hint">the wheels and curves are in its look tab</div>

@@ -1287,10 +1287,9 @@ interface SideStack {
 const sideStacks = new Map<string, SideStack>();
 
 /**
- * the side planes of a 3d depth text, farthest first: copies of the face plane moved back along the clip's own z axis
- * (the third column of its model matrix), all sharing the silhouette picture. the list is kept per clip while the
- * face model and the depth stay the same, so a still text allocates nothing per frame; only the picture, its key and
- * the alpha are written each time. the returned array and planes are only valid until the next call for this clip.
+ * the side planes of extruded text or an image, farthest first. copies move back along the clip's own z axis
+ * (the third column of its model matrix) and share one picture. the list is kept per clip while the face model
+ * and the depth stay the same. the returned array and planes are only valid until the next call for this clip.
  */
 function sidePlanes(clipId: string, face: Plane3D, depthPx: number, image: TexImageSource, cacheKey: string | undefined, alpha: number): Plane3D[] {
   const offsets = sideOffsets(depthPx);
@@ -1306,7 +1305,7 @@ function sidePlanes(clipId: string, face: Plane3D, depthPx: number, image: TexIm
       const m = new Float32Array(face.model);
       if (fb) {
         // a bent face: the copies keep the face model and ride the bend as parallel surfaces (a lift along the inner normal)
-        return { image, cacheKey, model: m, alpha: a, shape: face.shape, stack: offsets.length, bend: withLift(fb, dz) };
+        return { image, cacheKey, model: m, alpha: a, shape: face.shape, stack: offsets.length, bend: withLift(fb, fb.lift + dz) };
       }
       m[12] = m[12]! + dz * m[8]!;
       m[13] = m[13]! + dz * m[9]!;
@@ -1474,10 +1473,9 @@ function facePictures(project: Project, layer: Layer3D, clip: VisualClip, w: num
 }
 
 /**
- * the plane of a 3d clip. a 3d text with an extrude (textDepth.ts hasTextDepth) is a stack: pass `sides` and the
- * side planes are pushed into it, farthest first (the plane returned is the face, the one at the clip's own position).
- * without `sides` only the face comes back. the face is the text without the flat extrude; the mask and the crop act on
- * face and side alike. a chroma key makes the clip a plain plane with the flat extrude in its picture (no side planes).
+ * the plane of a 3d clip. pass `sides` for the stack of a text with an extrude or an image plane with thickness.
+ * side planes are pushed farthest first, the face is returned. image stacks straddle the clip's own position.
+ * the side of a text is a tinted silhouette behind the face. a chroma key on text keeps its flat extrude instead.
  */
 export function planeFor(project: Project, layer: Layer3D, rig: CameraRig, channel: Channel = 'default', sides?: Plane3D[]): Plane3D | null {
   syncTextureCaches(project);
@@ -1502,8 +1500,11 @@ export function planeFor(project: Project, layer: Layer3D, rig: CameraRig, chann
   // a keyed picture (chroma key) cannot be put on the silhouette cheaply: such a clip keeps the flat extrude baked into its
   // picture (look and key act on all of it) instead of the stack of side planes
   const stacked = clip.type === 'text' && hasTextDepth(clip) && !isKeyActive(clip.chromaKey);
+  // only an explicit thickness gives an image plane depth. scaleZ changes the depth without stretching the face.
+  const imageDepth = clip.type === 'image' && clip.threeD && shape === 'plane' && clip.shapeDepth != null && clip.shapeDepth > 0
+    ? finite(clip.shapeDepth * clip.transform.scale * stretchZ(clip.transform)) : 0;
   // a clip that is not a stack (any more) keeps no planes
-  if (!stacked && sideStacks.size > 0) sideStacks.delete(clip.id);
+  if (!stacked && imageDepth <= 0 && sideStacks.size > 0) sideStacks.delete(clip.id);
   if (clip.type === 'text') {
     const t = textTexture(clip, layer.time, stacked);
     if (!t) return null;
@@ -1634,7 +1635,23 @@ export function planeFor(project: Project, layer: Layer3D, rig: CameraRig, chann
     plane.radius = radius;
     plane.size = size;
   }
-  if (sideTex && sides) {
+  if (imageDepth > 0 && sides) {
+    // rotate around the middle of the thickness. the same looked and masked picture gives every slice its
+    // colour and alpha, including transparent holes. sideOffsets caps even an animated stack at 48 copies.
+    if (plane.bend) plane.bend = withLift(plane.bend, -imageDepth / 2);
+    else plane.model = mul(model, translation(0, 0, -imageDepth / 2));
+    const list = sidePlanes(clip.id, plane, imageDepth, image, cacheKey, layer.alpha);
+    // the face shares the picture too: include it in the shader's alpha correction so fades stay at clip opacity.
+    plane.stack = list.length + 1;
+    for (const p of list) {
+      p.stack = plane.stack;
+      p.radius = plane.radius;
+      p.size = plane.size;
+      p.drift = plane.drift;
+      p.serial = plane.serial;
+      sides.push(p);
+    }
+  } else if (sideTex && sides) {
     // the mask hides the side like it hides the face: the silhouette goes through it too (its own copy: 'id|side').
     // the colour part of the look (adjust) does not touch a flat colour, a chroma key took the stack away above.
     let sideImage = sideTex.canvas as TexImageSource;
@@ -1705,7 +1722,7 @@ function draw3d(ctx: Ctx, project: Project, layers: Layer3D[], rig: CameraRig, c
   const planes: Plane3D[] = [];
   let li = 0;
   for (const layer of layers) {
-    // a 3d depth text pushes its side planes (far to near) before its face
+    // a stack pushes its side planes (far to near) before its face
     const from = planes.length;
     let p: Plane3D | null = null;
     try {
