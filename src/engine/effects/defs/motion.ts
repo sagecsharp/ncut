@@ -60,6 +60,8 @@ vec4 effect(vec2 uv) {
     description: 'rotation wobble around the center with a small sideways sway',
     posterTime: 0.4,
     sync: { param: 'speed', cycles: 1 },
+    // the wobble on top is noise without a cycle
+    loopMix: true,
     params: [
       { key: 'angle', label: 'angle', min: 0, max: 30, step: 0.5, default: 8, unit: 'deg' },
       { key: 'speed', label: 'speed', min: 0.2, max: 10, step: 0.1, default: 2.5, unit: 'hz' },
@@ -84,6 +86,8 @@ vec4 effect(vec2 uv) {
     description: 'the picture swings left and right around the center and rests a moment at each side',
     posterTime: 0.45,
     sync: { param: 'speed', cycles: 1 },
+    // the wobble on top is noise without a cycle
+    loopMix: true,
     params: [
       { key: 'angle', label: 'angle', min: 0, max: 30, step: 0.5, default: 6, unit: 'deg' },
       { key: 'speed', label: 'speed', min: 0.1, max: 10, step: 0.05, default: 0.55, unit: 'hz' },

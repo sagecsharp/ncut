@@ -44,6 +44,8 @@ vec4 effect(vec2 uv) {
     description: 'two color gradient map whose colors travel around a wheel, gliding or cutting on a beat',
     posterTime: 0.3,
     sync: { param: 'rate', cycles: 1 },
+    // its colours come round every third step, not every step
+    loopMix: true,
     params: [
       { key: 'rate', label: 'rate', min: 0.5, max: 30, step: 0.1, default: 3.9, unit: 'hz' },
       { key: 'contrast', label: 'contrast', min: 20, max: 300, step: 5, default: 100, unit: '%' },
