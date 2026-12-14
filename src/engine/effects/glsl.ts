@@ -175,6 +175,29 @@ vec4 fx_straight(vec2 uv) {
 #define tex(uv) fx_straight(uv)
 `;
 
+/*
+ * the loop build (an effect that moves without a cycle, effects/loop.ts 'blend'): u_time is no uniform but a variable
+ * that fx_loop sets before each call of effect(). on the first frames of a clip effect() also runs at the time one clip
+ * length later and the two looks are mixed by u_loop_mix, so the first frame is the frame after the last one. the mix
+ * is 0 after the first second: then it is the old effect, one call.
+ */
+export const LOOP_UNIFORMS = `uniform float u_time_a;
+uniform float u_time_b;
+uniform float u_loop_mix;
+float u_time;`;
+
+export const LOOP_FN = `
+vec4 fx_loop(vec2 uv) {
+  u_time = u_time_a;
+  vec4 c = effect(uv);
+  if (u_loop_mix > 0.0) {
+    u_time = u_time_b;
+    c = mix(c, effect(uv), u_loop_mix);
+  }
+  return c;
+}
+`;
+
 /** an effect with alpha on one clip: effect() returns premultiplied rgba, its alpha is the new outline */
 export const MAIN_ALPHA = `
 void main() {

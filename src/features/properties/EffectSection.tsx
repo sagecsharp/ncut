@@ -16,7 +16,8 @@ import { overlapsInTime } from './clipEffects';
 import { effectTargetOptions } from './parentOptions';
 import { lockedParam } from './effectBeatLogic';
 import { currentLabel } from './selectModel';
-import { Row, Section } from './controls';
+import { Row, Section, Switch } from './controls';
+import { type EffectLoopKind, effectLoopKind } from '../../engine/effects/loop';
 import { effectFeel } from './fieldFeel';
 import { SpectrumBakeRow } from './SpectrumBakeRow';
 
@@ -29,6 +30,24 @@ interface EffectSectionProps {
   params: Record<string, number>;
   /** the one clip this effect is put on (missing / null = everything below) */
   target?: string | null;
+  /** EffectClip.loop: missing = on */
+  loop?: boolean;
+}
+
+/** the loop switch of an effect that moves (engine/effects/loop.ts) */
+function LoopRow({ id, on, kind, locked }: { id: string; on: boolean; kind: EffectLoopKind; locked: boolean }) {
+  const title = locked
+    ? 'the tempo lock in pulse on the beat sets the rhythm of this effect, so it does not loop over the clip'
+    : kind === 'fit'
+      ? 'on: its rhythm is nudged so a whole number of cycles fits the clip, the last frame runs into the first. off: it keeps the exact rate'
+      : kind === 'both'
+        ? 'on: its rhythm is nudged to fit the clip and the first second mixes into the look of the end, so the last frame runs into the first. off: it just plays on'
+        : 'on: the first second mixes into the look of the end, so the last frame runs into the first. off: it just plays on';
+  return (
+    <Row label="loop" title={title}>
+      {locked ? <span className="props-hint">follows the tempo</span> : <Switch checked={on} title={title} onChange={(next) => actions().updateClip(id, { loop: next })} />}
+    </Row>
+  );
 }
 
 /** "applies to": everything below the effect's track, or one visual clip. a clip that is gone can be cleared. */
@@ -92,13 +111,15 @@ function resetEffect(id: string): void {
   st.updateClip(id, grade ? { params: {}, amount: 1, grade: null } : { params: {}, amount: 1 }, { skipHistory: true });
 }
 
-export const EffectSection = memo(function EffectSection({ id, name, effect, params, target }: EffectSectionProps) {
+export const EffectSection = memo(function EffectSection({ id, name, effect, params, target, loop }: EffectSectionProps) {
   const def = getEffect(effect);
   // the param the tempo drives (lock on in "pulse on the beat" and a tempo to follow)
   const locked = useEditor((s) => {
     const clip = s.project?.clips.find((c) => c.id === id);
     return s.project && clip?.type === 'effect' ? lockedParam(def, clip.beat, effectBeatGrid(s.project, clip) !== null) : null;
   });
+
+  const loopKind = def ? effectLoopKind(def) : null;
 
   if (!def) {
     return (
@@ -151,6 +172,7 @@ export const EffectSection = memo(function EffectSection({ id, name, effect, par
         </>
       ) : null}
       <AppliesTo id={id} target={target ?? null} own={def?.alpha === 'own'} />
+      {loopKind ? <LoopRow id={id} on={loop !== false} kind={loopKind} locked={locked !== null && loopKind !== 'blend'} /> : null}
       <AnimField id={id} prop="amount" label="strength" title="overall strength of the effect (%)" feel="effectAmount" fallback={1} />
       {def.params.map((p) =>
         p.key === locked ? (

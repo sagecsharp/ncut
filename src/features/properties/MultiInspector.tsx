@@ -1,6 +1,8 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { AlignHorizontalJustifyStart, CopyPlus, Ellipsis, Flag, Group, Trash2, Ungroup } from 'lucide-react';
 import { PIVOT_SPOTS, pivotOf, spotOf } from '../../engine/pivot';
+import { getEffect } from '../../engine/effects/registry';
+import { effectLoops } from '../../engine/effects/loop';
 import { useEditor } from '../../store/editorStore';
 import { useUi } from '../../store/ui';
 import { useShallow } from 'zustand/react/shallow';
@@ -46,6 +48,10 @@ interface Summary {
   visual: number;
   /** every selected visual clip is 3d */
   allThreeD: boolean;
+  /** selected effect clips whose effect moves (they have the loop switch) */
+  moving: number;
+  /** every one of them loops (EffectClip.loop is not false) */
+  allLoop: boolean;
   audible: number;
   allMuted: boolean;
   minDuration: number;
@@ -64,6 +70,8 @@ function summarize(ids: string[]): Summary {
     camera: 0,
     visual: 0,
     allThreeD: true,
+    moving: 0,
+    allLoop: true,
     audible: 0,
     allMuted: true,
     minDuration: Infinity,
@@ -77,6 +85,10 @@ function summarize(ids: string[]): Summary {
     if (isVisualClip(c)) {
       out.visual += 1;
       if (!c.threeD) out.allThreeD = false;
+    }
+    if (c.type === 'effect' && effectLoops(getEffect(c.effect))) {
+      out.moving += 1;
+      if (c.loop === false) out.allLoop = false;
     }
   }
   // a picture with its sound apart stands for its sound clips
@@ -140,6 +152,11 @@ const MultiControls = memo(function MultiControls({ ids, sum }: { ids: string[];
     const st = useEditor.getState();
     st.pushHistory();
     for (const id of targets(ids, isVisualClip)) st.updateClip(id, { threeD: on }, { skipHistory: true });
+  };
+  const setLoop = (on: boolean) => {
+    const st = useEditor.getState();
+    st.pushHistory();
+    for (const id of targets(ids, (c) => c.type === 'effect' && effectLoops(getEffect(c.effect)))) st.updateClip(id, { loop: on }, { skipHistory: true });
   };
   const toggleMute = (muted: boolean) => {
     const st = useEditor.getState();
@@ -239,6 +256,11 @@ const MultiControls = memo(function MultiControls({ ids, sum }: { ids: string[];
         <Section id="m-effects" title="effects">
           {sum.effect > 0 ? (
             <MultiField want={want} label="strength" title="how strong every selected effect clip is (%)" feel="effectAmount" prop="amount" pick={(c) => c.type === 'effect'} />
+          ) : null}
+          {sum.moving > 0 ? (
+            <Row label="loop" title="every selected effect that moves loops over its clip, so its last frame runs into its first">
+              <Switch checked={sum.allLoop} title="loop on or off for every selected effect that moves" onChange={setLoop} />
+            </Row>
           ) : null}
           {fxTargets > 0 ? (
             <Row label="add effect" title="put the same effect on each selected clip (one effect clip per clip, one undo step)" wide>

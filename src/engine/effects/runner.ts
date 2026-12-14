@@ -2,7 +2,8 @@
  * runs effect passes on the gpu. one webgl2 context per channel (preview, export, thumbnails),
  * programs compiled lazily and cached, passes chained through two framebuffers.
  */
-import { ALPHA_BLOCK, CUT_BLOCK, MAIN, MAIN_ALPHA, MAIN_CUT, PLAIN_BLOCK, PRELUDE, VERTEX_SRC } from './glsl';
+import { ALPHA_BLOCK, CUT_BLOCK, LOOP_FN, LOOP_UNIFORMS, MAIN, MAIN_ALPHA, MAIN_CUT, PLAIN_BLOCK, PRELUDE, VERTEX_SRC } from './glsl';
+import { effectLoopMixes } from './loop';
 import type { EffectDef, EffectPass, EffectVariant } from './types';
 import { createCanvas } from '../../lib/canvas';
 import type { GradeData } from '../grade';
@@ -37,6 +38,13 @@ export function fragmentSource(def: EffectDef, variant: EffectVariant = 'plain')
   for (const p of def.params) {
     if (!KEY_RE.test(p.key)) throw new Error(`effect ${def.id}: bad param key "${p.key}"`);
     uniforms += `uniform float p_${p.key};\n`;
+  }
+  // an effect that moves without a cycle gets the loop build: effect() runs through fx_loop (see LOOP_FN in glsl.ts)
+  if (effectLoopMixes(def)) {
+    const prelude = PRELUDE.replace('uniform float u_time;', LOOP_UNIFORMS);
+    const block = variant === 'plain' && !def.alpha ? '' : `${VARIANT_BLOCK[variant]}\n`;
+    const main = (variant === 'plain' && !def.alpha ? MAIN : VARIANT_MAIN[variant]).replace('effect(v_uv)', 'fx_loop(v_uv)');
+    return `${prelude}\n${block}${uniforms}\n${def.glsl}\n${LOOP_FN}\n${main}`;
   }
   // the plain build of a keep effect is the old source, byte for byte
   if (variant === 'plain' && !def.alpha) return `${PRELUDE}\n${uniforms}\n${def.glsl}\n${MAIN}`;
@@ -244,6 +252,10 @@ ${error}`);
     gl.uniform2f(this.loc(prog, 'u_res'), w, h);
     gl.uniform2f(this.loc(prog, 'u_size'), sizeW, sizeH);
     gl.uniform1f(this.loc(prog, 'u_time'), pass.time);
+    // the loop build (only there these exist): the second time and how much of it shows
+    gl.uniform1f(this.loc(prog, 'u_time_a'), pass.time);
+    gl.uniform1f(this.loc(prog, 'u_time_b'), pass.loopTime ?? pass.time);
+    gl.uniform1f(this.loc(prog, 'u_loop_mix'), Math.min(1, Math.max(0, pass.loopMix ?? 0)));
     gl.uniform1f(this.loc(prog, 'u_duration'), pass.duration);
     gl.uniform1f(this.loc(prog, 'u_amount'), Math.min(1, Math.max(0, pass.amount)));
     gl.uniform1f(this.loc(prog, 'u_seed'), pass.seed);

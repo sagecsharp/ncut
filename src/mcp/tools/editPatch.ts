@@ -234,7 +234,7 @@ export function applyPatch(id: string, patch: Record<string, unknown>, opts: Act
   const ignored = Object.keys(rest).filter((k) => {
     if (k in after) return false;
     // the store drops these keys when the value is the default (pan 0, no grade, no crossfade, a linear fade shape, no matte): the clip type still has the field
-    if ((k === 'grade' || k === 'pan' || k === 'crossfade' || k === 'fadeInShape' || k === 'fadeOutShape' || k === 'matte') && knowsField(before.type, k)) return false;
+    if ((k === 'grade' || k === 'loop' || k === 'pan' || k === 'crossfade' || k === 'fadeInShape' || k === 'fadeOutShape' || k === 'matte') && knowsField(before.type, k)) return false;
     const v = rest[k];
     // an empty value on a clip that never had the field is the same as nothing, not a mistake
     if (k === 'faces' || k === 'beat' || k === 'pivot' || k === 'bend') return !(v === null || (isObject(v) && Object.keys(v).length === 0));

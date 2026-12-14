@@ -195,7 +195,7 @@ const OPTIONAL_CLIP_KEYS: Record<string, readonly string[]> = {
   ],
   shape: [...SPATIAL_KEYS, 'color2', 'gradientAngle', 'gradientRadial', 'filled', 'stroke', 'points', 'inner', 'drawStart', 'drawEnd'],
   camera: ['target', 'focusStrength', 'focusDistance', 'focusRange', 'focusOnTarget'],
-  effect: ['timeOffset', 'target', 'fullDuration', 'beat', 'grade'],
+  effect: ['timeOffset', 'target', 'fullDuration', 'beat', 'grade', 'loop'],
 };
 
 export interface ClipMove {
@@ -1500,6 +1500,16 @@ export const useEditor = create<EditorState>()((set, get) => {
             if (value === null) {
               delete next[key];
               changed = true;
+              continue;
+            }
+          }
+          // an effect's loop is on unless it is false: on = no field (a saved project stays as it was before the feature)
+          if (key === 'loop') {
+            if (value !== false) {
+              if ('loop' in next) {
+                delete next.loop;
+                changed = true;
+              }
               continue;
             }
           }

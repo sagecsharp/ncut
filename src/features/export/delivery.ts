@@ -96,7 +96,6 @@ export const TEXT = {
   audioOff: 'include audio is off',
   // what breaks a see-through file
   sky: 'the sky fills the whole picture, so nothing is see-through. remove the sky in the project panel to export see-through',
-  effect: (name: string, a: number, b: number): string => `the effect "${name}" works on the whole picture: from ${a} s to ${b} s nothing is see-through and empty parts turn black`,
   blend: (name: string, blend: string): string => `"${name}" uses the ${blend} blend: where nothing is under it, it is drawn as normal, and the blend is not in the file`,
   alphaLost: 'the file came out without its see-through part: this browser dropped the alpha',
   // the export

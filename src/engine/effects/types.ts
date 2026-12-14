@@ -118,6 +118,11 @@ export interface EffectDef {
    */
   sync?: { param: string; cycles: number };
   /**
+   * an effect with `sync` that also moves in a way the sync param does not drive (a wandering centre, a spin with its
+   * own rate): true makes its loop mix as well as fit (effects/loop.ts 'both'), so its end still runs into its start.
+   */
+  loopMix?: boolean;
+  /**
    * temporal effects only: the moments to blend for one frame. when present the frame renderer blends
    * the layers below at these times and `glsl` is only used for the effects tab thumbnail.
    * `quality` is 1 for export and lower for the live preview (use fewer samples).
@@ -142,4 +147,10 @@ export interface EffectPass {
   params: Record<string, number>;
   /** the grade effect only: its wheels and curves as uniforms (engine/grade.ts) */
   grade?: GradeData;
+  /**
+   * an effect that loops by a mix (effects/loop.ts 'blend'): the second time effect() runs at, and how much of that
+   * look shows (0..1). missing = no mix.
+   */
+  loopTime?: number;
+  loopMix?: number;
 }

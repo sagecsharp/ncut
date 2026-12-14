@@ -133,6 +133,7 @@ export const EFFECT_FIELDS: FieldRow[] = rows<EffectClip>([
   ['timeOffset', 'number s', 'seconds added to the animation time', 0.5],
   ['fullDuration', 'number s, 0 or more', 'length the effect spreads its move over (set by splits and trims)', 3],
   ['beat', '{ source?, every, pulse, lock } | null', 'follow a tempo: source = clip id with a bpm (default the sound under it), every = beats per cycle 0.0625..64, pulse 0..1, lock boolean', { every: 1, pulse: 0.5, lock: false }],
+  ['loop', 'boolean', 'effects that move: true (the default) loops over the clip so the last frame runs into the first, false runs on plain seconds', false],
   ['grade', GRADE_TYPE, `grade effect only. ${GRADE_NOTE}`, GRADE_EXAMPLE],
 ]);
 

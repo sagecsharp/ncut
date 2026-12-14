@@ -40,6 +40,8 @@ vec4 effect(vec2 uv) {
     description: 'the picture wraps into a tunnel that you fly through',
     posterTime: 1,
     sync: { param: 'speed', cycles: 0.5 },
+    // the spin has its own rate
+    loopMix: true,
     params: [
       { key: 'repeats', label: 'repeats', min: 1, max: 6, step: 1, default: 2, unit: 'x' },
       { key: 'depth', label: 'depth', min: 0.2, max: 3, step: 0.1, default: 1, unit: 'x' },

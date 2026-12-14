@@ -618,7 +618,7 @@ export function ClipInspector({ id }: { id: string }) {
         {!visualBasic ? details : null}
         {show('animation') ? <AnimationSection id={clip.id} keyframes={clip.keyframes} start={clip.start} duration={clip.duration} /> : null}
         {show('beat-sync') ? <BeatSyncSection id={clip.id} has={hasKeys(clip)} /> : null}
-        {show('effect') && clip.type === 'effect' ? <EffectSection id={clip.id} name={clip.name} effect={clip.effect} params={clip.params} target={clip.target} /> : null}
+        {show('effect') && clip.type === 'effect' ? <EffectSection id={clip.id} name={clip.name} effect={clip.effect} params={clip.params} target={clip.target} loop={clip.loop} /> : null}
         {show('effect-beat') && clip.type === 'effect' ? <EffectBeatSection id={clip.id} effect={clip.effect} beat={clip.beat} /> : null}
         {show('camera') && clip.type === 'camera' ? <CameraSection id={clip.id} target={clip.target ?? null} /> : null}
         {show('focus') && clip.type === 'camera' ? <FocusSection clip={clip} /> : null}

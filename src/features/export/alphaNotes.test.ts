@@ -30,15 +30,9 @@ describe('alphaNotes', () => {
     expect(alphaNotes(project([]), range)).toEqual([]);
   });
 
-  it('a whole picture blur from 1 to 2 s', () => {
-    const notes = alphaNotes(project([effect('gaussian-blur', { start: 1, duration: 1 })]), range);
-    expect(notes).toEqual([{ kind: 'effect', text: TEXT.effect('gaussian blur', 1, 2), clipId: 'c0', at: 1 }]);
-    expect(notes[0]!.text).toContain('from 1 s to 2 s');
-    // only the part inside the range counts, rounded to a hundredth
-    const cut = alphaNotes(project([effect('blur', { start: 1.234, duration: 5 })]), { start: 0.5, end: 3.456 });
-    expect(cut).toHaveLength(1);
-    expect(cut[0]!.text).toContain('from 1.23 s to 3.46 s');
-    expect(cut[0]!.at).toBe(1.23);
+  it('an effect on everything below keeps the see-through parts, so it says nothing', () => {
+    expect(alphaNotes(project([effect('gaussian-blur', { start: 1, duration: 1 })]), range)).toEqual([]);
+    expect(alphaNotes(project([effect('shake', { start: 0, duration: 4 })]), range)).toEqual([]);
   });
 
   it('own, targeted, temporal, hidden and outside give nothing', () => {
@@ -72,12 +66,11 @@ describe('alphaNotes', () => {
   it('each text once, sorted by time', () => {
     const clips = [
       { type: 'shape', kind: 'rect', blend: 'screen', name: 'glow', start: 3 },
-      effect('gaussian-blur', { start: 1, duration: 1 }),
-      effect('gaussian-blur', { start: 1, duration: 1 }),
       { type: 'shape', kind: 'rect', blend: 'screen', name: 'glow', start: 0.5 },
+      { type: 'shape', kind: 'rect', blend: 'multiply', name: 'shade', start: 1 },
     ];
     const notes = alphaNotes(project(clips, { sky, assets: skyAssets }), range);
-    expect(notes.map((n) => n.kind)).toEqual(['sky', 'blend', 'effect']);
+    expect(notes.map((n) => n.kind)).toEqual(['sky', 'blend', 'blend']);
     expect(notes.map((n) => n.at)).toEqual([0, 0.5, 1]);
     expect(new Set(notes.map((n) => n.text)).size).toBe(notes.length);
   });

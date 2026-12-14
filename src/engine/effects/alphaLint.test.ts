@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAIN_ALPHA } from './glsl';
 import { EFFECTS, getEffect } from './registry';
 import { fragmentSource } from './runner';
+import { effectLoopMixes } from './loop';
 
 const moves = () => EFFECTS.filter((d) => d.alpha === 'moves');
 
@@ -74,7 +75,9 @@ describe('effects that move the picture carry the alpha', () => {
     for (const d of moves()) {
       expect(() => fragmentSource(d, 'plain'), d.id).not.toThrow();
       const alpha = fragmentSource(d, 'alpha');
-      expect(alpha.endsWith(MAIN_ALPHA), d.id).toBe(true);
+      // an effect that moves without a cycle runs effect() through fx_loop (the loop build, effects/loop.ts)
+      const main = effectLoopMixes(d) ? MAIN_ALPHA.replace('effect(v_uv)', 'fx_loop(v_uv)') : MAIN_ALPHA;
+      expect(alpha.endsWith(main), d.id).toBe(true);
     }
   });
 });

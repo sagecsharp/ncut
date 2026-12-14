@@ -334,6 +334,7 @@ const EFFECT: Record<string, Check> = {
   timeOffset: num(),
   fullDuration: num(0),
   target: orNull(pictureClip),
+  loop: bool,
   grade: (v, path, cur, clip) => {
     if (!('effect' in clip) || clip.effect !== GRADE_EFFECT) throw new ToolError('grade is only for the grade effect. a picture clip has its own grade (update_clip with grade on that clip)');
     return gradeCheck(v, path, cur, clip);

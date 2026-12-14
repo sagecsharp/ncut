@@ -82,6 +82,8 @@ vec4 effect(vec2 uv) {
     description: 'water rings with rainbow edges from a wandering center',
     posterTime: 1,
     sync: { param: 'speed', cycles: 1 },
+    // the center wanders on noise that has no cycle
+    loopMix: true,
     params: [
       { key: 'amplitude', label: 'amplitude', min: 0, max: 100, step: 1, default: 40, unit: '%' },
       { key: 'rings', label: 'rings', min: 2, max: 30, step: 1, default: 9, unit: 'x' },

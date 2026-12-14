@@ -6,6 +6,7 @@
  * current image for a video/image clip (a <video>, <img>, ImageBitmap, VideoFrame, canvas...).
  */
 import { fitRate } from './loopFit';
+import { type LoopSpan, effectLoopKind, loopBlendMix, loopSpanOf } from './effects/loop';
 import type { BlendMode, Clip, ClipMotionBlur, Crop, EffectClip, ImageClip, Project, ShapeClip, TextClip, Transform, VideoClip, VisualClip } from '../types';
 import { isVisualClip, stretchX, stretchY, stretchZ } from '../types';
 import { clipEnd, fadeFactor, sourceTimeAt } from '../lib/timelineOps';
@@ -496,10 +497,13 @@ export function hasEffectsAt(project: Project, time: number): boolean {
  *    last line at or before the clip start (the grid is fixed on the timeline, so timeOffset is not part of it and a
  *    split or a head trim keeps the look by itself), and the rate param is replaced by one that makes a cycle of the
  *    effect as long as the cycle of the beat (its stored value and keyframes are ignored).
- * without a lock, an effect with def.sync gets its rate nudged so a whole number of cycles fits the clip (fitRate):
- * the look at its last frame runs straight into the look at its first, so the clip loops without a jump.
+ * without a lock and unless EffectClip.loop is false, an effect that moves loops over its loop span (`span`, from
+ * loopSpanOf: the clip, or the run of split pieces it is part of; missing = the clip): one with def.sync gets its rate
+ * nudged so a whole number of cycles fits the span (fitRate), one without a cycle mixes in the look one span length
+ * later on the span's first frames (loopTime / loopMix), def.loopMix does both. either way the look at its last frame runs
+ * straight into the look at its first, so the clip loops without a jump.
  */
-export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | null): EffectPass | null {
+export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | null, span?: LoopSpan): EffectPass | null {
   const def = getEffect(raw.effect);
   if (!def || def.temporal) return null;
   const clip = resolveClip(raw, time);
@@ -511,11 +515,13 @@ export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | nu
   let params = clip.params;
   const beat = grid && raw.beat ? parseEffectBeat(raw.beat) : null;
   const locked = !!(grid && beat && grid.step > 0 && beat.lock && def.sync);
+  const loopKind = raw.loop === false || locked ? null : effectLoopKind(def);
   // a look that repeats on its own fits a whole number of cycles into the clip, so its end runs into its start
-  if (def.sync && !locked) {
+  const loop = span ?? { start: clip.start, length: clip.duration };
+  if ((loopKind === 'fit' || loopKind === 'both') && def.sync) {
     const key = def.sync.param;
     const rate = params[key] ?? def.params.find((p) => p.key === key)?.default ?? 0;
-    const fitted = fitRate(rate, def.sync.cycles, clip.duration);
+    const fitted = fitRate(rate, def.sync.cycles, loop.length);
     if (fitted !== rate) params = { ...params, [key]: fitted };
   }
   if (grid && beat && grid.step > 0) {
@@ -530,6 +536,14 @@ export function effectPassAt(raw: EffectClip, time: number, grid?: BeatGrid | nu
   }
   const pass: EffectPass = { def: grade?.lut ? GRADE_LUT_DEF : def, time: passTime, duration: raw.fullDuration ?? clip.duration, amount, seed: clip.seed, params };
   if (grade) pass.grade = grade;
+  // a look without a cycle: the first frames of the span mix in the look one span length later (effects/loop.ts)
+  if (loopKind === 'blend' || loopKind === 'both') {
+    const mix = loopBlendMix(time - loop.start, loop.length);
+    if (mix > 0) {
+      pass.loopTime = passTime + loop.length;
+      pass.loopMix = mix;
+    }
+  }
   return pass;
 }
 
@@ -565,20 +579,27 @@ function channelOf(ctx: Ctx): Channel {
 /** the channel types of the transition runner (engine/transitions/runner.ts) do not list 'inset' yet; it keys on any string */
 type TransitionChannel = 'default' | 'export' | 'thumb';
 
-/** run effect passes over what is already on the canvas and put the result back */
-function applyEffects(ctx: Ctx, project: Project, passes: EffectPass[], channel: Channel): void {
+/**
+ * run effect passes over what is already on the canvas and put the result back. on an opaque frame the plain build
+ * runs and its result replaces the frame. on a see-through frame (`transparent`) the frame keeps its outline the way a
+ * clip with effects does (paintWithFx): effects that move pixels carry the alpha through the alpha build, the others
+ * are cut to the outline the frame already has. without that the plain build would make the whole frame opaque.
+ */
+function applyEffects(ctx: Ctx, project: Project, passes: EffectPass[], channel: Channel, transparent = false): void {
   const canvas = ctx.canvas as AnyCanvas | undefined;
   if (!canvas || passes.length === 0) return;
-  const out = renderEffects(canvas, canvas.width, canvas.height, passes, {
-    projectWidth: project.width,
-    projectHeight: project.height,
-    channel,
-  });
+  const opts = { projectWidth: project.width, projectHeight: project.height, channel };
+  let out = transparent && needsAlphaRun(passes) ? renderEffectsAlpha(canvas, canvas.width, canvas.height, passes, opts) : null;
+  let mode: GlobalCompositeOperation = 'copy';
+  if (!out) {
+    out = renderEffects(canvas, canvas.width, canvas.height, passes, opts);
+    if (transparent) mode = 'source-in';
+  }
   if (!out) return;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'copy';
+  ctx.globalCompositeOperation = mode;
   ctx.drawImage(out, 0, 0, canvas.width, canvas.height);
   ctx.restore();
 }
@@ -2200,7 +2221,7 @@ export function clipFxPasses(project: Project, fx: TargetIndex | null, clipId: s
   if (!list) return null;
   let passes: EffectPass[] | null = null;
   for (const e of list) {
-    const pass = effectPassAt(e, frameTime, beatGridOf(project, e));
+    const pass = effectPassAt(e, frameTime, beatGridOf(project, e), loopSpanOf(project.clips, e));
     if (pass) (passes ??= []).push(pass);
   }
   return passes;
@@ -2642,7 +2663,7 @@ function paintLayers(ctx: Ctx, project: Project, time: number, env: Env, above: 
   let pending: EffectPass[] = [];
   const flushEffects = () => {
     if (pending.length === 0) return;
-    applyEffects(ctx, project, pending, env.channel);
+    applyEffects(ctx, project, pending, env.channel, !!env.opts.transparent);
     pending = [];
   };
 
@@ -2650,7 +2671,7 @@ function paintLayers(ctx: Ctx, project: Project, time: number, env: Env, above: 
     const it = items[k]!;
     if (it.kind === 'effect') {
       // temporal effects were handled above (or sit too deep): effectPassAt skips them
-      const pass = effectPassAt(it.clip, time, beatGridOf(project, it.clip));
+      const pass = effectPassAt(it.clip, time, beatGridOf(project, it.clip), loopSpanOf(project.clips, it.clip));
       if (pass) {
         flushRuns();
         pending.push(pass);

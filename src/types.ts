@@ -795,6 +795,11 @@ export interface EffectClip extends ClipBase {
    * - lock: only for effects that repeat on their own (EffectDef.sync): their rhythm follows the cycle.
    */
   beat?: { source?: string | null; every: number; pulse: number; lock: boolean } | null;
+  /**
+   * an effect that moves loops over its clip, so its last frame runs into its first (engine/effects/loop.ts).
+   * missing = on, false = off: it runs on plain seconds like before. a beat lock wins over it.
+   */
+  loop?: boolean;
   /** read by the grade effect only */
   grade?: ClipGrade | null;
 }
