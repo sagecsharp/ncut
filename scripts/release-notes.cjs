@@ -14,6 +14,13 @@ const SITE = 'https://sagecsharp.github.io/ncut/';
  * entry just has no such section.
  */
 const NEW_IN = {
+  '0.4.7': [
+    'every moving effect loops: drifts, waves, shakes, ripples and the rest end on their first frame, so a looped export has no jump. pieces of a split effect loop as one. a "loop" switch in the effect properties turns it off for that clip',
+    'effects on everything below keep a see-through export see-through (they used to make the whole frame solid)',
+    'three new overlays: plasma ring, data tunnel (code rain or moving lights) and dna helix',
+    'spectrum ring: put it over a sound clip, pick the sound and press "bake spectrum" to turn its frequencies into keyframes',
+    'extruded 3d images: a logo on a 3d plane gets depth that follows its outline and keeps its holes',
+  ],
   '0.4.6': [
     'seamless loops: looping text animations, looping clip motions and effects that repeat on their own (flash, zoom pulse, glitch, hue wash and more) fit a whole number of cycles into the clip, so wherever it ends its last frame runs straight into its first',
     'running numbers have two more paces: slow then fast, and a soft slow fast slow',
